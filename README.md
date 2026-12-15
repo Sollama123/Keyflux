@@ -87,6 +87,17 @@ python3 -m http.server 8000
 
 The typing engine, quotes, code snippets, telemetry, heatmap and sounds all work with **zero configuration**.
 
+### Run it as a native macOS app
+
+Prefer a real app window with its own Dock icon and menu bar? The `app/` folder contains a tiny Swift/WebKit wrapper — no Electron, no runtime to install, just the Xcode Command Line Tools.
+
+```bash
+./app/build.sh          # compiles and assembles dist/LockIn100.app
+open dist/LockIn100.app
+```
+
+The wrapper hosts `index.html` in a `WKWebView` and serves the assets from an in-process HTTP server bound to `127.0.0.1`, so the page gets a normal origin and `localStorage`, `fetch` and web fonts behave exactly as they do in a browser. Drag it to `/Applications` if you want it permanently installed.
+
 ---
 
 ## Keyboard shortcuts
@@ -158,8 +169,16 @@ Use **Export JSON** on the results screen to download a snapshot, and **Reset st
 
 ```
 LockIn100/
-└── index.html   # the entire application
+├── index.html        # the entire application (web)
+├── README.md
+└── app/              # optional native macOS wrapper
+    ├── main.swift    #   WKWebView shell + loopback asset server
+    ├── Info.plist    #   bundle metadata
+    ├── AppIcon.png   #   icon source
+    └── build.sh      #   compiles dist/LockIn100.app
 ```
+
+The web app is still one self-contained file — the `app/` folder is a thin, optional shell around it.
 
 ---
 

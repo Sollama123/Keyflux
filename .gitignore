@@ -1,0 +1,11 @@
+# Build output
+dist/
+app/*.build
+app/AppIcon.iconset/
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/

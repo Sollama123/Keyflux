@@ -440,6 +440,13 @@ body.reveal .layout{grid-template-columns:256px minmax(0,1fr) 330px;gap:14px}
 .spin{width:13px;height:13px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
 @keyframes spin{to{transform:rotate(360deg)}}
 
+/* ============================================================
+   Native macOS wrapper (?app=1) — reserve a strip at the top for
+   the traffic lights and set the topbar alignment.
+   ============================================================ */
+html.app-mode .topbar{height:86px;flex:0 0 86px;padding-top:30px}
+html.app-mode .layout{padding-top:14px}
+
 @media (max-width:1440px){
   .layout{grid-template-columns:236px minmax(0,1fr) 300px}
 }
