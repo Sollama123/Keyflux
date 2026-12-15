@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Build LockIn100.app — a native macOS wrapper for index.html.
+# Build Keyflux.app — a native macOS wrapper for index.html.
 # Requires only the Xcode Command Line Tools (swiftc, sips, iconutil).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 OUT="$ROOT/dist"
-APP="$OUT/LockIn100.app"
-BIN="$HERE/LockIn100.build"
+APP="$OUT/Keyflux.app"
+BIN="$HERE/Keyflux.build"
 
 echo "==> compiling Swift wrapper"
 swiftc -O -swift-version 5 \
@@ -17,7 +17,7 @@ swiftc -O -swift-version 5 \
 echo "==> assembling $APP"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/LockIn100"
+cp "$BIN" "$APP/Contents/MacOS/Keyflux"
 cp "$HERE/Info.plist" "$APP/Contents/Info.plist"
 cp "$ROOT/index.html" "$APP/Contents/Resources/index.html"
 

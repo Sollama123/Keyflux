@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>LockIn100 — Break the 100 WPM Barrier</title>
-<meta name="description" content="LockIn100 is a minimalist, AI-powered typing trainer engineered to take intermediate typists (70+ WPM) past the 100 WPM barrier. OpenRouter AI coach, adaptive drills, QWERTY heatmap, bigram analytics, ghost pacer and synthesized mechanical key sounds." />
+<title>Keyflux — Break the 100 WPM Barrier</title>
+<meta name="description" content="Keyflux is a minimalist, AI-powered typing trainer engineered to take intermediate typists (70+ WPM) past the 100 WPM barrier. OpenRouter AI coach, adaptive drills, QWERTY heatmap, bigram analytics, ghost pacer and synthesized mechanical key sounds." />
 <meta name="theme-color" content="#0d0f12" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>
 /* ============================================================
-   LockIn100 — design tokens
+   Keyflux — design tokens
    ============================================================ */
 :root{
   --bg:#0d0f12;
@@ -459,12 +459,71 @@ html.app-mode .layout{padding-top:14px}
   .sidebar.left{display:none}
   #words{font-size:24px}
 }
+
+/* ============================================================
+   Practice Lab + Improvement Roadmap
+   ============================================================ */
+#labModal .modal{max-width:940px}
+.lab-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lab-card{
+  background:var(--panel-2);border:1px solid var(--border);border-radius:14px;padding:15px;
+  display:flex;flex-direction:column;gap:10px;transition:border-color .15s,transform .12s,background .15s;
+}
+.lab-card:hover{border-color:#333b49;transform:translateY(-1px)}
+.lab-card.na{opacity:.5}
+.lab-card .lab-head{display:flex;align-items:center;gap:9px;font-size:13.5px}
+.lab-card .lab-head .ico{
+  width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto;
+  background:var(--panel-3);color:var(--accent);font-size:13px;border:1px solid var(--border)
+}
+.lab-card .lab-head b{font-weight:600;letter-spacing:-.01em}
+.lab-card .lab-head .badge{margin-left:auto}
+.lab-card .why{margin:0;font-size:11.8px;color:var(--text-faint);line-height:1.55;flex:1}
+.lab-card .btn{align-self:flex-start}
+
+.rec-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
+.rec-pill{
+  display:inline-flex;align-items:center;gap:7px;font-size:11.5px;color:var(--text);
+  background:var(--panel-2);border:1px solid var(--border);border-radius:999px;padding:6px 11px;cursor:pointer;transition:.15s
+}
+.rec-pill:hover{border-color:#3a4356;background:var(--panel-3)}
+.rec-pill .ico{color:var(--accent);font-size:12px}
+
+#roadmapModal .modal{max-width:920px}
+.rm-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.rm-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:10px;margin:14px 0 8px}
+.rm-timeline{margin-top:10px}
+.rm-step{position:relative;display:flex;gap:14px;padding:14px 0;border-bottom:1px dashed var(--border-soft)}
+.rm-step:last-child{border-bottom:0}
+.rm-num{
+  flex:0 0 auto;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+  font-family:var(--mono);font-size:12.5px;font-weight:600;color:#0b0d11;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2))
+}
+.rm-body{flex:1;min-width:0}
+.rm-body h5{margin:0 0 4px;font-size:13.5px;font-weight:600;letter-spacing:-.01em}
+.rm-body .rm-why{margin:0 0 9px;font-size:12px;color:var(--text-dim);line-height:1.6}
+.rm-chips{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.chip{
+  font-size:11px;color:var(--text-dim);background:var(--panel-2);border:1px solid var(--border);
+  border-radius:999px;padding:4px 10px
+}
+.chip.acc{color:var(--accent);border-color:rgba(124,156,255,.3);background:var(--accent-soft)}
+.chip .k{color:var(--text-faint)}
+.rm-phase{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--text-faint)}
+
+.ai-plan{margin-top:16px;border:1px solid rgba(163,123,255,.28);background:rgba(163,123,255,.07);border-radius:14px;padding:16px}
+.ai-plan h5{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:8px}
+.ai-plan p{margin:0 0 10px;font-size:12.5px;color:var(--text-dim);line-height:1.65}
+.ai-list{margin:0;padding-left:18px;font-size:12.5px;color:var(--text-dim);line-height:1.7}
+.ai-plan .ai-sub{margin:12px 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-faint)}
+@media (max-width:720px){ .lab-grid{grid-template-columns:1fr} }
 </style>
 </head>
 <body>
 <div class="shell">
   <header class="topbar">
-    <div class="brand"><span class="mark">L</span>LockIn<span class="accent">100</span></div>
+    <div class="brand"><span class="mark">K</span>Key<span class="accent">flux</span></div>
     <div class="seg" id="modeSeg">
       <button class="seg-btn" data-mode="ai">AI Drill</button>
       <button class="seg-btn active" data-mode="quotes">Quotes</button>
@@ -474,6 +533,7 @@ html.app-mode .layout{padding-top:14px}
     <div class="spacer"></div>
     <button class="btn ghost" id="zenBtn" title="Zen Focus — auto-hides the sidebars while you type">◐ Zen</button>
     <button class="btn ghost" id="soundQuick" title="Sound profile">♪ <span id="soundQuickLabel">Off</span></button>
+    <button class="btn ghost" id="labBtn" title="Practice Lab — drills built from your weak keys">▲ Practice</button>
     <button class="btn ghost" id="dashBtn" title="Analytics dashboard">▤ Dashboard</button>
     <button class="btn ghost" id="aiBtn" title="AI coach settings">✦ AI</button>
     <button class="btn ghost" id="paletteBtn" title="Command palette">⌘K</button>
@@ -549,8 +609,19 @@ html.app-mode .layout{padding-top:14px}
         <h4><span class="ico">✦</span> AI Coach</h4>
         <div class="stack">
           <button class="btn primary block" id="genDrillBtn">✦ Generate Adaptive Drill</button>
-          <button class="btn block" id="aiSettingsBtn">OpenRouter Settings</button>
+          <button class="btn block" id="aiAnalyzeBtn">✦ Analyse my typing</button>
+          <button class="btn block" id="aiSettingsBtn">Manage API key</button>
           <p class="hint" id="aiStatus">No API key set — using the built-in offline library.</p>
+        </div>
+      </div>
+
+      <div class="group">
+        <h4><span class="ico">▲</span> Practice Lab</h4>
+        <div class="stack">
+          <p class="hint">Drills generated from the keys and bigrams you are slowest on.</p>
+          <div class="rec-row" id="recDrills"></div>
+          <button class="btn primary block" id="openLabBtn">Open Practice Lab</button>
+          <button class="btn block" id="openRoadmapBtn">Improvement Roadmap</button>
         </div>
       </div>
 
@@ -641,7 +712,7 @@ html.app-mode .layout{padding-top:14px}
       <h3>OpenRouter — Live AI Coach</h3><span class="grow"></span>
       <button class="close-x" data-close="aiModal">✕</button>
     </div>
-    <p class="modal-sub">Bring your own key. Everything is stored <b>only in your browser's localStorage</b> and sent straight to OpenRouter — there is no LockIn100 server.</p>
+    <p class="modal-sub">Bring your own key. Everything is stored <b>only in your browser's localStorage</b> and sent straight to OpenRouter — there is no Keyflux server.</p>
     <div class="field">
       <label for="apiKeyInput">API key</label>
       <div class="inline">
@@ -744,11 +815,43 @@ html.app-mode .layout{padding-top:14px}
   </div>
 </div>
 
+<!-- ============ PRACTICE LAB MODAL ============ -->
+<div class="overlay" id="labModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>Practice Lab</h3><span class="grow"></span>
+      <button class="close-x" data-close="labModal">✕</button>
+    </div>
+    <p class="modal-sub">Every drill is generated from your own keystroke telemetry — the individual keys you miss, the bigrams that cost you the most milliseconds, and the finger that drags. Finish a few tests and more drills unlock.</p>
+    <div class="lab-grid" id="labGrid"></div>
+    <div class="modal-actions">
+      <button class="btn" data-close="labModal">Close</button>
+      <button class="btn primary" id="labRoadmapBtn">Improvement roadmap →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ IMPROVEMENT ROADMAP MODAL ============ -->
+<div class="overlay" id="roadmapModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>Your Improvement Roadmap</h3><span class="grow"></span>
+      <button class="close-x" data-close="roadmapModal">✕</button>
+    </div>
+    <div id="roadmapBody"></div>
+    <div class="modal-actions">
+      <button class="btn" id="planAnalyzeBtn">✦ Deep AI analysis</button>
+      <button class="btn" data-close="roadmapModal">Close</button>
+      <button class="btn primary" id="planLabBtn">Open Practice Lab</button>
+    </div>
+  </div>
+</div>
+
 <div id="tip"></div>
 
 <script>
 /* ============================================================================
-   LockIn100 — single-file typing trainer
+   Keyflux — single-file typing trainer
    Zero build tools, zero dependencies, zero servers.
    ========================================================================== */
 (function () {
@@ -759,9 +862,9 @@ const $  = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const LS = {
-  settings: 'lockin100.settings.v1',
-  history : 'lockin100.history.v1',
-  telem   : 'lockin100.telemetry.v1'
+  settings: 'keyflux.settings.v1',
+  history : 'keyflux.history.v1',
+  telem   : 'keyflux.telemetry.v1'
 };
 function load(key, fallback) {
   try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
@@ -1005,6 +1108,7 @@ let keysTotal = 0, keysCorrect = 0;
 let wordOffsetY = 0;
 let tabArmed = false, tabArmedAt = 0;
 let aiPassage = null, aiCoach = null, aiLabel = null;
+let drillText = null, drillLabel = null;
 
 // session telemetry
 let sKey = {}, sBigram = {}, sTrans = {};
@@ -1031,6 +1135,7 @@ function startTest(mode) {
   persistSettings();
   let text;
   if (settings.mode === 'ai' && aiPassage) text = aiPassage;
+  else if (settings.mode === 'drill') text = drillText || buildPassage('quotes');
   else if (settings.mode === 'custom' && !settings.customText) text = buildPassage('quotes');
   else text = buildPassage(settings.mode);
 
@@ -1081,6 +1186,11 @@ function startTest(mode) {
   updateEngineBadge();
   if (settings.mode === 'ai' && !aiPassage) {
     footerHint.textContent = 'AI Drill selected — hit "Generate Adaptive Drill" (✦) to build a live passage, or type the fallback below.';
+  }
+  if (settings.mode === 'drill' && drillLabel) {
+    focusLabel.classList.add('on'); focusLabelText.textContent = drillLabel;
+  } else if (settings.mode !== 'ai') {
+    focusLabel.classList.remove('on');
   }
 }
 
@@ -1511,9 +1621,10 @@ function renderCoachPanel() {
     $('#coachSource').textContent = 'Offline';
     $('#coachSource').className = 'badge violet';
   }
-  if (aiLabel) {
+  if (aiLabel && settings.mode === 'ai') {
     focusLabel.classList.add('on'); focusLabelText.textContent = aiLabel;
   }
+  renderRecommendations();
 }
 
 /* ================================================================
@@ -1654,7 +1765,7 @@ function renderChart() {
 /* ================================================================
    RESULTS DASHBOARD
    ================================================================ */
-const MODE_LABEL = { ai: 'AI Drill', quotes: 'Real Quotes', code: 'Code Snippet', custom: 'Custom Text' };
+const MODE_LABEL = { ai: 'AI Drill', quotes: 'Real Quotes', code: 'Code Snippet', custom: 'Custom Text', drill: 'Practice Drill' };
 function statCard(v, l, cls) {
   return '<div class="res-stat"><div class="v ' + (cls || '') + '">' + v + '</div><div class="l">' + l + '</div></div>';
 }
@@ -1691,20 +1802,20 @@ function showResults(entry) {
 
 function exportJSON() {
   const payload = {
-    app: 'LockIn100', exported: new Date().toISOString(),
+    app: 'Keyflux', exported: new Date().toISOString(),
     settings: Object.assign({}, settings, { apiKey: undefined }),
     history, telemetry
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'lockin100-stats-' + Date.now() + '.json';
+  a.download = 'keyflux-stats-' + Date.now() + '.json';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast('Stats exported as JSON', 'good');
 }
 function resetStats() {
-  if (!confirm('Reset all LockIn100 statistics? This clears your history, heatmap and bigram data. It cannot be undone.')) return;
+  if (!confirm('Reset all Keyflux statistics? This clears your history, heatmap and bigram data. It cannot be undone.')) return;
   history = []; telemetry = { keys: {}, bigrams: {}, transitions: {}, miss: {} };
   persistHistory(); persistTelemetry();
   renderCoachPanel();
@@ -1747,6 +1858,10 @@ let palItems = [], palSel = 0;
 function buildCommands() {
   const c = [];
   c.push({ ic: '✦', title: 'AI Adaptive Drill', sub: 'Generate a live passage from your own weak spots', run() { closeAllOverlays(); generateDrill(); } });
+  c.push({ ic: '▲', title: 'Open Practice Lab', sub: 'Drills built from your weak keys and bigrams', run() { closeAllOverlays(); openLab(); } });
+  c.push({ ic: '⤴', title: 'Improvement roadmap', sub: 'Your prioritised, data-driven plan', run() { closeAllOverlays(); openRoadmap(); } });
+  c.push({ ic: '✦', title: 'Analyse my typing (AI)', sub: 'Deep OpenRouter analysis of your telemetry', run() { closeAllOverlays(); analyzeTyping(); } });
+  DRILLS.forEach(d => c.push({ ic: d.icon, title: 'Drill: ' + d.name, sub: d.blurb, run() { startDrillById(d.id); } }));
   c.push({ ic: '❝', title: 'Switch to Real Quotes', sub: 'Realistic sentences and prose', run() { closeAllOverlays(); setMode('quotes'); } });
   c.push({ ic: '{}', title: 'Switch to Code Snippets', sub: 'JavaScript / Python / SQL', run() { closeAllOverlays(); setMode('code'); } });
   c.push({ ic: '✎', title: 'Custom text…', sub: 'Paste your own passage', run() { closeAllOverlays(); openPaste(); } });
@@ -1804,8 +1919,8 @@ async function callOpenRouter(messages, opts) {
     headers: {
       'Content-Type': 'application/json',
       'Authorization': 'Bearer ' + settings.apiKey,
-      'HTTP-Referer': (location.origin && location.origin !== 'null') ? location.origin : 'https://lockin100.local',
-      'X-Title': 'LockIn100'
+      'HTTP-Referer': (location.origin && location.origin !== 'null') ? location.origin : 'https://keyflux.local',
+      'X-Title': 'Keyflux'
     },
     body: JSON.stringify(body)
   });
@@ -1918,6 +2033,308 @@ function usePasted() {
 }
 
 /* ================================================================
+   PRACTICE LAB — drills generated from your own weak spots
+   ================================================================ */
+const COMMON_WORDS = (
+"the of and to in a is that it for on with as at by this be from or have an not but what all were we when your can said there use each which she do how their " +
+"if will up other about out many then them these so some her would make like him into time has look two more write go see number no way could people my than first " +
+"water been call who its now find long down day did get come made may part over new sound take only little work know place year live me back give most very after " +
+"thing our just name good sentence man think say great where help through much before line right too mean old any same tell boy follow came want show also around " +
+"form three small set put end does another well large must big even such because turn here why ask went men read need land different home us move try kind hand " +
+"picture again change off play spell air away animal house point page letter mother answer found study still learn should world high every near add food between " +
+"own below country plant last school father keep tree never start city earth eye light thought head under story saw left few while along might close something seem " +
+"next hard open example begin life always those both paper together got group often run important until children side feet car mile night walk white sea began grow " +
+"took river four carry state once book hear stop without second later miss idea enough eat face watch far really almost let above girl sometimes mountains cut young " +
+"talk soon list song being leave family order money story young word deep love rain warm light clean quiet strong bright silver shadow garden winter summer morning "
+).split(/\s+/);
+
+const HOME_ROW_TEXT = "asdf jkl; asdf jkl; sad dad lad fad had lash gash half dash sash flag glad salad glass adds asks fall hall gall shall flash";
+const NUM_SYM_TEXT = "42 + 17 = 59; 108 / 4 = 27; 3.14 and 2.71; $450 at 12% off; 7:30 pm; #404 #500; a@b.com; cost_price = base * 1.08; 1st 2nd 3rd 4th; 50/50 odds;";
+const CAP_TEXT = "On Monday, Alice met Brian in London. They planned a trip to Paris in August. Dr. Chen and Mrs. Alvarez flew to Tokyo on Friday. In March, the Berlin office hired Sofia and Nathan.";
+const PUNCT_TEXT = "First, warm up slowly; then, push harder. Accuracy matters, speed follows, and rhythm ties them together. Breathe. Relax your shoulders, keep your wrists light, and let the keystrokes flow, steadily and evenly.";
+
+const FINGER_NAME = { 'L-pinky': 'left pinky', 'L-ring': 'left ring', 'L-middle': 'left middle', 'L-index': 'left index', 'R-index': 'right index', 'R-middle': 'right middle', 'R-ring': 'right ring', 'R-pinky': 'right pinky', 'Thumb': 'thumb' };
+
+const WORD_BANK = (function () {
+  const set = new Set(COMMON_WORDS.filter(w => w.length >= 3));
+  const addText = t => t.toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/)
+    .forEach(w => { if (w.length >= 3 && w.length <= 13) set.add(w); });
+  QUOTES.forEach(addText); CODE.forEach(addText);
+  return Array.from(set);
+})();
+
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function wordsContaining(letters) { const s = new Set(letters); return WORD_BANK.filter(w => { for (const ch of w) { if (s.has(ch)) return true; } return false; }); }
+function wordsWithBigram(bg) { return WORD_BANK.filter(w => w.indexOf(bg) >= 0); }
+function asDrill(words, count) {
+  if (!words || !words.length) return null;
+  const pool = words.slice(), out = [];
+  while (out.length < count) { shuffle(pool); for (let i = 0; i < pool.length && out.length < count; i++) out.push(pool[i]); }
+  const lines = []; for (let k = 0; k < out.length; k += 12) lines.push(out.slice(k, k + 12).join(' '));
+  return lines.join('\n');
+}
+function weakestKeys(n) {
+  const score = {};
+  topErrorKeys(8).forEach(k => { score[k.key] = (score[k.key] || 0) + k.rate * 120; });
+  topEntries(telemetry.keys, 10, 4).forEach(k => { score[k.key] = (score[k.key] || 0) + k.avg / 35; });
+  topMissed(6).forEach(m => { score[m.key] = (score[m.key] || 0) + m.n * 3; });
+  return Object.keys(score).filter(k => /^[a-z]$/.test(k)).sort((a, b) => score[b] - score[a]).slice(0, n);
+}
+function slowBigrams(n) { return topEntries(telemetry.bigrams, n, 3).map(x => x.key).filter(k => /^[a-z]{2}$/.test(k)); }
+function weakestFinger() {
+  const agg = {}, keys = telemetry.keys || {};
+  for (const k in keys) {
+    const f = fingerOf(k); if (!f) continue;
+    const v = keys[k]; if ((v.n || 0) < 4) continue;
+    const c = agg[f] || (agg[f] = { n: 0, err: 0, sum: 0 });
+    c.n += v.n; c.err += (v.err || 0); c.sum += (v.sum || 0);
+  }
+  const arr = Object.keys(agg).map(f => ({ f: f, rate: agg[f].err / agg[f].n, avg: agg[f].sum / agg[f].n }));
+  arr.sort((a, b) => (b.rate * 120 + b.avg / 35) - (a.rate * 120 + a.avg / 35));
+  return arr[0] || null;
+}
+function fingerChars(f) { return Object.keys(FINGER).filter(c => FINGER[c] === f && /[a-z]/.test(c)); }
+
+const DRILLS = [
+  { id: 'weakkeys', icon: '✕', name: 'Weak-key words', blurb: 'Words built from the individual keys you miss and type slowest.',
+    available: () => weakestKeys(2).length >= 2,
+    build: () => { const k = weakestKeys(6); const t = asDrill(wordsContaining(k), 48); return t ? { text: t, label: 'Targeting keys: ' + k.join(' ') } : null; } },
+  { id: 'bigrams', icon: '◔', name: 'Slow-bigram hammer', blurb: 'Reps packed with the two-letter transitions that cost you the most milliseconds.',
+    available: () => slowBigrams(1).length >= 1,
+    build: () => { const b = slowBigrams(5), words = []; b.forEach(g => wordsWithBigram(g).forEach(w => words.push(w)));
+      const t = asDrill(Array.from(new Set(words)), 48); return t ? { text: t, label: 'Targeting bigrams: ' + b.join(' ') } : null; } },
+  { id: 'finger', icon: '☞', name: 'Weak-finger drill', blurb: 'Hammer the finger with the worst accuracy and latency across every key it owns.',
+    available: () => !!weakestFinger(),
+    build: () => { const wf = weakestFinger(); if (!wf) return null; const chars = fingerChars(wf.f); const t = asDrill(wordsContaining(chars), 48);
+      return t ? { text: t, label: 'Targeting: ' + (FINGER_NAME[wf.f] || wf.f) + ' (' + chars.join(' ') + ')' } : null; } },
+  { id: 'homerow', icon: '⌂', name: 'Home-row fundamentals', blurb: 'Lock your fingers to the home row and rebuild clean, automatic motion.',
+    available: () => true, build: () => ({ text: HOME_ROW_TEXT, label: 'Home-row fundamentals' }) },
+  { id: 'numbers', icon: '#', name: 'Numbers & symbols', blurb: 'Digits, operators and shift-symbols — the usual weak spot for fast typists.',
+    available: () => true, build: () => ({ text: NUM_SYM_TEXT, label: 'Numbers & symbols' }) },
+  { id: 'common', icon: '☰', name: 'Common-word sprint', blurb: 'The most frequent English words, back to back, for raw speed.',
+    available: () => true, build: () => { const t = asDrill(COMMON_WORDS.slice(0, 150), 50); return t ? { text: t, label: 'Common-word sprint' } : null; } },
+  { id: 'capitals', icon: 'A', name: 'Capitals & shift', blurb: 'Proper nouns and sentence starts — trains shift-key timing and pinky reach.',
+    available: () => true, build: () => ({ text: CAP_TEXT, label: 'Capitals & shift' }) },
+  { id: 'punctuation', icon: ',', name: 'Punctuation & rhythm', blurb: 'Commas, semicolons and steady pacing without breaking stride.',
+    available: () => true, build: () => ({ text: PUNCT_TEXT, label: 'Punctuation & rhythm' }) }
+];
+function drillById(id) { return DRILLS.filter(d => d.id === id)[0] || null; }
+function recommendedDrills() {
+  const out = [];
+  if (weakestKeys(2).length >= 2) out.push({ id: 'weakkeys' });
+  if (slowBigrams(2).length >= 1) out.push({ id: 'bigrams' });
+  const wf = weakestFinger();
+  if (out.length < 3 && wf && (wf.rate > 0.03 || wf.avg > 180)) out.push({ id: 'finger' });
+  if (!out.length) out.push({ id: 'homerow' });
+  return out.slice(0, 3);
+}
+function renderRecommendations() {
+  const host = document.getElementById('recDrills'); if (!host) return;
+  const rec = recommendedDrills();
+  host.innerHTML = rec.map(r => { const d = drillById(r.id); if (!d) return '';
+    return '<span class="rec-pill" data-drill="' + d.id + '"><span class="ico">' + escapeHtml(d.icon) + '</span>' + escapeHtml(d.name) + '</span>';
+  }).join('');
+}
+function openLab() { renderLab(); openOverlay('labModal'); }
+function renderLab() {
+  const host = document.getElementById('labGrid'); if (!host) return;
+  const rec = recommendedDrills().map(r => r.id);
+  host.innerHTML = DRILLS.map(d => {
+    const ok = !!d.available();
+    return '<div class="lab-card' + (ok ? '' : ' na') + '">' +
+      '<div class="lab-head"><span class="ico">' + escapeHtml(d.icon) + '</span><b>' + escapeHtml(d.name) + '</b>' +
+      (rec.indexOf(d.id) >= 0 ? '<span class="badge violet">recommended</span>' : '') + '</div>' +
+      '<p class="why">' + escapeHtml(d.blurb) + '</p>' +
+      '<button class="btn ' + (ok ? 'primary' : '') + ' sm" data-drill="' + d.id + '"' + (ok ? '' : ' disabled') + '>' +
+      (ok ? 'Start drill' : 'Finish a test to unlock') + '</button></div>';
+  }).join('');
+}
+function startDrillById(id) {
+  const d = drillById(id); if (!d) return;
+  const built = d.build();
+  if (!built || !built.text) { toast('Not enough data for that drill yet — finish a test first.', 'bad'); return; }
+  drillText = built.text; drillLabel = built.label;
+  closeAllOverlays();
+  settings.mode = 'drill'; persistSettings();
+  $$('#modeSeg .seg-btn').forEach(b => b.classList.remove('active'));
+  startTest('drill');
+  toast('Drill loaded · ' + built.label, 'good');
+}
+
+/* ================================================================
+   IMPROVEMENT ROADMAP — prioritised, data-driven
+   ================================================================ */
+function computeRoadmap() {
+  const recent = history.slice(-5);
+  const last = history[history.length - 1] || null;
+
+  if (!last) {
+    return {
+      haveData: false, level: 'Foundation',
+      headline: 'No sessions logged yet — here is the universal path to 100+ WPM. Run a few tests and this roadmap re-writes itself around your real weak spots.',
+      metrics: [],
+      steps: [
+        { phase: 'Week 1', title: 'Build a rock-solid home row', focus: 'Muscle memory', drillId: 'homerow', target: '100% accuracy at home-row pace', why: 'Speed is a by-product of accuracy. Anchor your fingers on a s d f and j k l ; and stop looking down — every later gain compounds on this.' },
+        { phase: 'Week 1–2', title: 'Common-word sprint', focus: 'Raw speed', drillId: 'common', target: '+8 WPM on common words', why: 'Around 100 words make up half of everything you type. Automating them raises your floor without touching your ceiling.' },
+        { phase: 'Week 2–3', title: 'Punctuation & rhythm', focus: 'Consistency', drillId: 'punctuation', target: 'Consistency ≥ 75%', why: 'Most speed is lost at commas, capitals and word boundaries. Smooth rhythm beats raw bursts every time.' },
+        { phase: 'Week 3+', title: 'Race the ghost pacer', focus: 'Speed under pressure', drillId: null, target: 'Hold the ghost target for a full test', why: 'Turn on the ghost pacer and set it 10 WPM above your comfort zone. Hold the pace instead of spiking and crashing.' }
+      ]
+    };
+  }
+
+  const sum = (k) => recent.reduce((a, b) => a + (b[k] || 0), 0);
+  const avgAcc = sum('acc') / recent.length;
+  const bestNet = Math.max.apply(null, recent.map(r => r.net));
+  const consVals = recent.map(r => r.consistency).filter(v => v != null);
+  const avgCons = consVals.length ? consVals.reduce((a, b) => a + b, 0) / consVals.length : null;
+  const errKeys = topErrorKeys(5);
+  const bigs = slowBigrams(5);
+  const wk = weakestKeys(3);
+  const wf = weakestFinger();
+  const gap = Math.round(settings.pacerWpm - bestNet);
+  const steps = [];
+
+  if (avgAcc < 97 || errKeys.length) {
+    steps.push({ phase: 'Priority 1', title: 'Seal the accuracy leaks', focus: 'Accuracy', drillId: errKeys.length ? 'weakkeys' : 'common', target: 'Push accuracy to 97%+',
+      why: 'You average ' + avgAcc.toFixed(1) + '% over your last ' + recent.length + ' sessions.' +
+        (errKeys.length ? ' The keys ' + errKeys.slice(0, 3).map(k => k.key).join(', ') + ' drive most of the errors.' : '') +
+        ' Each error costs roughly 2–3× a clean keystroke, so accuracy is the fastest WPM you can buy.' });
+  }
+  if (wk.length >= 2) {
+    steps.push({ phase: 'Priority ' + (steps.length + 1), title: 'Re-train your slowest keys', focus: 'Weak keys', drillId: 'weakkeys',
+      target: 'Cut average latency on ' + wk.join(', ') + ' by ~20%',
+      why: 'These keys carry the highest error rate and longest dwell time in your telemetry. Targeted repetition is the only thing that moves them.' });
+  }
+  if (bigs.length) {
+    steps.push({ phase: 'Priority ' + (steps.length + 1), title: 'Hammer the slow bigrams', focus: 'Transitions', drillId: 'bigrams',
+      target: 'Bring ' + bigs.slice(0, 3).join(', ') + ' under 140 ms',
+      why: 'Typing is a chain of two-letter transitions. Yours — ' + bigs.slice(0, 3).join(', ') + ' — set the ceiling for every word that contains them.' });
+  }
+  if (wf && (wf.rate > 0.03 || wf.avg > 180)) {
+    steps.push({ phase: 'Priority ' + (steps.length + 1), title: 'Fix the ' + (FINGER_NAME[wf.f] || 'weak finger'), focus: 'Ergonomics', drillId: 'finger',
+      target: 'Errors on ' + (FINGER_NAME[wf.f] || wf.f) + ' under 3%',
+      why: 'Your ' + (FINGER_NAME[wf.f] || wf.f) + ' runs at ' + Math.round(wf.rate * 100) + '% error rate and ' + Math.round(wf.avg) + ' ms average latency — worse than every other finger.' });
+  }
+  if (avgCons == null || avgCons < 78) {
+    steps.push({ phase: 'Priority ' + (steps.length + 1), title: 'Smooth out your rhythm', focus: 'Consistency', drillId: 'punctuation', target: 'Consistency ≥ 80%',
+      why: avgCons == null ? 'Log a few full tests so consistency can be measured, then aim to type every second at a similar speed instead of bursting and stalling.'
+        : 'Your consistency is ' + Math.round(avgCons) + '%. Uneven typing shows up as stumbles at word boundaries — even pacing separates 80 WPM from 100.' });
+  }
+  steps.push({ phase: 'Priority ' + (steps.length + 1), title: gap > 0 ? 'Close the ' + gap + ' WPM gap' : 'Raise the ceiling', focus: 'Speed', drillId: 'common',
+    target: gap > 0 ? 'Hold ' + settings.pacerWpm + ' WPM for a full test' : 'Set the ghost to ' + (settings.pacerWpm + 10) + ' WPM',
+    why: 'Your best recent net is ' + bestNet + ' WPM against a ' + settings.pacerWpm + ' WPM ghost. Short sprints on common words, then holding the ghost, convert raw speed into sustainable speed.' });
+
+  return {
+    haveData: true,
+    level: bestNet >= 100 ? 'Breakthrough' : bestNet >= 85 ? 'Advanced' : bestNet >= 70 ? 'Intermediate' : 'Building up',
+    headline: 'Built from your last ' + recent.length + ' sessions — best recent net ' + bestNet + ' WPM at ' + avgAcc.toFixed(1) + '% accuracy' +
+      (avgCons != null ? ' and ' + Math.round(avgCons) + '% consistency' : '') + '.',
+    metrics: [
+      { v: bestNet + '', l: 'best recent wpm', cls: 'accent' },
+      { v: avgAcc.toFixed(1) + '%', l: 'avg accuracy', cls: avgAcc >= 97 ? 'good' : '' },
+      { v: (avgCons != null ? Math.round(avgCons) + '%' : '—'), l: 'consistency', cls: '' },
+      { v: settings.pacerWpm + '', l: 'ghost target', cls: '' }
+    ],
+    steps: steps.slice(0, 6)
+  };
+}
+function renderRoadmap() {
+  const rm = computeRoadmap();
+  const host = document.getElementById('roadmapBody'); if (!host) return;
+  let html = '';
+  html += '<div class="rm-top"><span class="badge violet">' + escapeHtml(rm.level) + '</span>' +
+    '<span class="rm-phase">' + (rm.haveData ? 'data-driven plan' : 'starter plan') + '</span></div>' +
+    '<p class="modal-sub" style="margin-top:4px">' + escapeHtml(rm.headline) + '</p>';
+  if (rm.metrics.length) html += '<div class="rm-metrics">' + rm.metrics.map(m => statCard(m.v, m.l, m.cls)).join('') + '</div>';
+  html += '<div class="rm-timeline">' + rm.steps.map((s, i) => {
+    const d = s.drillId ? drillById(s.drillId) : null;
+    return '<div class="rm-step"><div class="rm-num">' + (i + 1) + '</div><div class="rm-body">' +
+      '<h5>' + escapeHtml(s.title) + '</h5>' +
+      '<p class="rm-why">' + escapeHtml(s.why) + '</p>' +
+      '<div class="rm-chips"><span class="rm-phase">' + escapeHtml(s.phase) + '</span>' +
+      '<span class="chip acc">' + escapeHtml(s.focus) + '</span>' +
+      '<span class="chip"><span class="k" style="color:var(--text-faint)">target</span> ' + escapeHtml(s.target) + '</span>' +
+      (d ? '<button class="btn sm" data-drill="' + d.id + '">' + escapeHtml(d.icon) + ' Start drill</button>' : '') +
+      '</div></div></div>';
+  }).join('') + '</div><div id="aiPlanHost"></div>';
+  host.innerHTML = html;
+}
+function openRoadmap() { renderRoadmap(); openOverlay('roadmapModal'); }
+
+/* ================================================================
+   AI DEEP ANALYSIS — full-telemetry improvement plan
+   ================================================================ */
+const PLAN_SYSTEM =
+  'You are an elite typing coach for competitive typists who already hit 70+ WPM and want to break 100 WPM. ' +
+  'You receive the user\'s typing telemetry as JSON (WPM, accuracy, consistency, slowest bigrams, missed characters, worst finger transitions, weak keys, recent trend). ' +
+  'Respond with ONLY a single valid JSON object, no prose, no markdown, using exactly these keys: ' +
+  '"summary" — a blunt two-sentence assessment of where they stand and the single biggest lever; ' +
+  '"strengths" — array of 2-3 short strings; ' +
+  '"weaknesses" — array of 2-4 short strings naming the exact keys, bigrams or fingers that cost them; ' +
+  '"roadmap" — array of 3-5 objects, each { "title": short step name, "focus": 1-3 words, "why": one sentence citing the data that drives it, "drill": concrete 3-8 word instruction }; ' +
+  '"weeklyPlan" — one sentence on how to spread this across a week. ' +
+  'Be specific and reference the actual keys and numbers you were given.';
+
+function aiPayload() {
+  const last = history[history.length - 1] || {};
+  return {
+    currentWPM: last.net || 0,
+    accuracy: Math.round(last.acc != null ? last.acc : 100),
+    consistency: last.consistency != null ? last.consistency : null,
+    targetWPM: settings.pacerWpm,
+    sessionsLogged: history.length,
+    recentNetWPM: history.slice(-8).map(h => h.net),
+    slowestBigrams: topEntries(telemetry.bigrams, 6, 2).map(b => ({ bigram: b.key, ms: Math.round(b.avg) })),
+    missedCharacters: topMissed(6).map(m => m.key),
+    worstTransitions: topEntries(telemetry.transitions, 5, 2).map(t => ({ pair: t.key, ms: Math.round(t.avg) })),
+    weakKeys: topErrorKeys(6).map(k => ({ key: k.key, errorRate: Math.round(k.rate * 100) + '%', ms: Math.round(k.avg) }))
+  };
+}
+async function analyzeTyping() {
+  if (!settings.apiKey) {
+    toast('Add your OpenRouter key for a deep AI analysis — showing the offline roadmap meanwhile.', 'bad');
+    if (!document.getElementById('roadmapModal').classList.contains('open')) openRoadmap();
+    openAiModal(); return;
+  }
+  if (!document.getElementById('roadmapModal').classList.contains('open')) openRoadmap();
+  const host = document.getElementById('aiPlanHost');
+  if (host) host.innerHTML = '<div class="ai-plan"><h5>✦ Deep AI analysis</h5><p>Reading your telemetry…</p></div>';
+  try {
+    const raw = await callOpenRouter([
+      { role: 'system', content: PLAN_SYSTEM },
+      { role: 'user', content: 'My typing telemetry as JSON:\n' + JSON.stringify(aiPayload()) }
+    ], { json: true, temperature: 0.7 });
+    const data = parseJsonLoose(raw);
+    if (!data) throw new Error('Model did not return the expected JSON shape');
+    renderAiPlan(data);
+    toast('Deep AI analysis ready ✦', 'good');
+  } catch (err) {
+    if (host) host.innerHTML = '<div class="ai-plan"><h5>✦ Deep AI analysis</h5><p>Could not reach the model: ' + escapeHtml(err.message) + '</p></div>';
+    toast('AI analysis failed: ' + err.message, 'bad');
+  }
+}
+function renderAiPlan(data) {
+  const host = document.getElementById('aiPlanHost'); if (!host) return;
+  const arr = a => Array.isArray(a) ? a : [];
+  const lis = a => arr(a).map(x => '<li>' + escapeHtml(typeof x === 'string' ? x : JSON.stringify(x)) + '</li>').join('');
+  let html = '<div class="ai-plan"><h5>✦ Deep AI analysis</h5>';
+  if (data.summary) html += '<p>' + escapeHtml(data.summary) + '</p>';
+  if (arr(data.strengths).length) html += '<div class="ai-sub">Strengths</div><ul class="ai-list">' + lis(data.strengths) + '</ul>';
+  if (arr(data.weaknesses).length) html += '<div class="ai-sub">What is costing you</div><ul class="ai-list">' + lis(data.weaknesses) + '</ul>';
+  const steps = arr(data.roadmap);
+  if (steps.length) html += '<div class="ai-sub">AI roadmap</div>' + steps.map(s => {
+    if (typeof s === 'string') return '<p>' + escapeHtml(s) + '</p>';
+    const t = s.title ? '<b>' + escapeHtml(s.title) + '</b>' : '';
+    const f = s.focus ? ' <span class="chip acc">' + escapeHtml(s.focus) + '</span>' : '';
+    return '<p>' + t + f + (s.why ? '<br>' + escapeHtml(s.why) : '') +
+      (s.drill ? '<br><span style="color:var(--text-faint)">Do:</span> ' + escapeHtml(s.drill) : '') + '</p>';
+  }).join('');
+  if (data.weeklyPlan) html += '<div class="ai-sub">This week</div><p>' + escapeHtml(data.weeklyPlan) + '</p>';
+  html += '</div>';
+  host.innerHTML = html;
+}
+
+/* ================================================================
    MODE / SETTINGS WIRING
    ================================================================ */
 function setMode(mode) {
@@ -1965,10 +2382,18 @@ function wireUI() {
   $('#paceChime').addEventListener('change', e => { settings.paceChime = e.target.checked; persistSettings(); });
 
   $('#genDrillBtn').addEventListener('click', generateDrill);
+  $('#aiAnalyzeBtn').addEventListener('click', analyzeTyping);
   $('#aiSettingsBtn').addEventListener('click', openAiModal);
   $('#aiBtn').addEventListener('click', openAiModal);
   $('#paletteBtn').addEventListener('click', openPalette);
   $('#dashBtn').addEventListener('click', openDashboard);
+  $('#labBtn').addEventListener('click', openLab);
+  $('#openLabBtn').addEventListener('click', openLab);
+  $('#openRoadmapBtn').addEventListener('click', openRoadmap);
+  $('#labRoadmapBtn').addEventListener('click', () => { closeAllOverlays(); openRoadmap(); });
+  $('#planLabBtn').addEventListener('click', () => { closeAllOverlays(); openLab(); });
+  $('#planAnalyzeBtn').addEventListener('click', analyzeTyping);
+  document.addEventListener('click', e => { const t = e.target.closest('[data-drill]'); if (t) startDrillById(t.getAttribute('data-drill')); });
   $('#zenBtn').addEventListener('click', () => setZen(!document.body.classList.contains('zen')));
   $('#zenExitBtn').addEventListener('click', () => setZen(false));
 

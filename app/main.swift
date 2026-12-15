@@ -1,4 +1,4 @@
-// LockIn100 — native macOS wrapper
+// Keyflux — native macOS wrapper
 // A tiny WKWebView shell that hosts index.html in a real app window.
 // It serves the app's assets from an in-process HTTP server bound to 127.0.0.1
 // so the page gets a normal, secure origin (localStorage + fetch + fonts all work).
@@ -7,8 +7,8 @@ import Cocoa
 import WebKit
 import Network
 
-let selftest = ProcessInfo.processInfo.environment["LOCKIN_SELFTEST"] == "1"
-func log(_ s: String) { FileHandle.standardError.write(("lockin: " + s + "\n").data(using: .utf8)!) }
+let selftest = ProcessInfo.processInfo.environment["KEYFLUX_SELFTEST"] == "1"
+func log(_ s: String) { FileHandle.standardError.write(("keyflux: " + s + "\n").data(using: .utf8)!) }
 
 // MARK: - Minimal static file server
 
@@ -102,7 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         log("root = \(root.path)")
 
         var base = root
-        let startPort = UInt16(ProcessInfo.processInfo.environment["LOCKIN_PORT"] ?? "") ?? 8788
+        let startPort = UInt16(ProcessInfo.processInfo.environment["KEYFLUX_PORT"] ?? "") ?? 8788
         for attempt in 0..<16 {
             let s = LocalServer(root: root, port: startPort + UInt16(attempt))
             do {
@@ -129,7 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         window = NSWindow(contentRect: rect,
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
-        window.title = "LockIn100"
+        window.title = "Keyflux"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
@@ -156,7 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     }
 
     func locateIndexHTML() -> URL? {
-        if let p = ProcessInfo.processInfo.environment["LOCKIN_HTML"] { return URL(fileURLWithPath: p) }
+        if let p = ProcessInfo.processInfo.environment["KEYFLUX_HTML"] { return URL(fileURLWithPath: p) }
         if let r = Bundle.main.resourceURL?.appendingPathComponent("index.html"),
            FileManager.default.fileExists(atPath: r.path) { return r }
         let exeDir = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
@@ -177,7 +177,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         let js = """
         (function(){
           var out = {};
-          try { localStorage.setItem('__lockin_test','1'); out.localStorage = localStorage.getItem('__lockin_test') === '1'; }
+          try { localStorage.setItem('__keyflux_test','1'); out.localStorage = localStorage.getItem('__keyflux_test') === '1'; }
           catch(e){ out.localStorage = 'ERR:' + e.message; }
           out.title = document.title;
           out.words = document.querySelectorAll('#words .word').length;
@@ -200,12 +200,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
 
         let appItem = NSMenuItem(); main.addItem(appItem)
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "About LockIn100",
+        appMenu.addItem(withTitle: "About Keyflux",
                         action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Hide LockIn100", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: "Hide Keyflux", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Quit LockIn100", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit Keyflux", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
 
         let editItem = NSMenuItem(); main.addItem(editItem)

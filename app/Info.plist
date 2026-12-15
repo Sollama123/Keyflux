@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>LockIn100</string>
+    <string>Keyflux</string>
     <key>CFBundleDisplayName</key>
-    <string>LockIn100</string>
+    <string>Keyflux</string>
     <key>CFBundleExecutable</key>
-    <string>LockIn100</string>
+    <string>Keyflux</string>
     <key>CFBundleIdentifier</key>
-    <string>com.lockin100.app</string>
+    <string>com.keyflux.app</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundlePackageType</key>
@@ -27,7 +27,7 @@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSHumanReadableCopyright</key>
-    <string>LockIn100 — MIT licensed.</string>
+    <string>Keyflux — MIT licensed.</string>
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsArbitraryLoads</key>
