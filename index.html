@@ -1,0 +1,2012 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LockIn100 — Break the 100 WPM Barrier</title>
+<meta name="description" content="LockIn100 is a minimalist, AI-powered typing trainer engineered to take intermediate typists (70+ WPM) past the 100 WPM barrier. OpenRouter AI coach, adaptive drills, QWERTY heatmap, bigram analytics, ghost pacer and synthesized mechanical key sounds." />
+<meta name="theme-color" content="#0d0f12" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* ============================================================
+   LockIn100 — design tokens
+   ============================================================ */
+:root{
+  --bg:#0d0f12;
+  --bg-2:#101319;
+  --panel:#161920;
+  --panel-2:#1b1f27;
+  --panel-3:#20252f;
+  --border:#262b36;
+  --border-soft:#1e232c;
+  --text:#e8ebf2;
+  --text-dim:#8b93a3;
+  --text-faint:#5b6474;
+  --accent:#7c9cff;
+  --accent-2:#a37bff;
+  --accent-soft:rgba(124,156,255,.14);
+  --good:#4ade80;
+  --bad:#f87171;
+  --warn:#fbbf24;
+  --mono:'JetBrains Mono','Fira Code',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --ui:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  --radius:16px;
+  --radius-sm:10px;
+  --shadow:0 24px 60px -20px rgba(0,0,0,.7);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--ui);
+  font-size:14px;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow:hidden;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:0;
+  background:
+    radial-gradient(900px 500px at 18% -10%, rgba(124,156,255,.10), transparent 60%),
+    radial-gradient(800px 500px at 92% 0%, rgba(163,123,255,.10), transparent 55%),
+    radial-gradient(700px 600px at 50% 120%, rgba(124,156,255,.06), transparent 60%);
+}
+::selection{background:var(--accent-soft);color:#fff}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#242a35;border-radius:20px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#333b49;background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ============================================================
+   Buttons / controls
+   ============================================================ */
+.btn{
+  appearance:none;
+  font-family:var(--ui);
+  font-size:13px;
+  font-weight:500;
+  color:var(--text);
+  background:var(--panel-2);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:8px 12px;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  line-height:1;
+  transition:background .15s var(--ease),border-color .15s var(--ease),transform .1s var(--ease),color .15s;
+  white-space:nowrap;
+}
+.btn:hover{background:var(--panel-3);border-color:#333b49}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  border-color:transparent;color:#0b0d11;font-weight:700;
+  box-shadow:0 8px 24px -10px rgba(124,156,255,.7);
+}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--text-dim)}
+.btn.ghost:hover{color:var(--text);background:var(--panel-2)}
+.btn.sm{padding:6px 9px;font-size:12px}
+.btn.danger{color:var(--bad);border-color:rgba(248,113,113,.28)}
+.btn.danger:hover{background:rgba(248,113,113,.1)}
+.btn.block{width:100%;justify-content:center}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+
+.seg{display:inline-flex;background:var(--panel-2);border:1px solid var(--border);border-radius:12px;padding:3px;gap:2px}
+.seg-btn{
+  appearance:none;border:0;background:transparent;color:var(--text-dim);
+  font-family:var(--ui);font-size:12.5px;font-weight:500;padding:6px 12px;border-radius:9px;
+  cursor:pointer;transition:.15s var(--ease);white-space:nowrap;
+}
+.seg-btn:hover{color:var(--text)}
+.seg-btn.active{background:var(--panel-3);color:var(--text);box-shadow:inset 0 0 0 1px var(--border),0 2px 8px -4px rgba(0,0,0,.6)}
+
+input[type="text"],input[type="password"],input[type="number"],select,textarea{
+  font-family:var(--ui);font-size:13px;color:var(--text);background:var(--bg-2);
+  border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 11px;width:100%;
+  transition:border-color .15s,box-shadow .15s;outline:none;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+input::placeholder,textarea::placeholder{color:var(--text-faint)}
+.mono-input{font-family:var(--mono);font-size:12.5px;letter-spacing:.2px}
+
+label.row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--text-dim);cursor:pointer;user-select:none}
+label.row:hover{color:var(--text)}
+label.row .k{display:flex;flex-direction:column;gap:2px}
+label.row .k b{color:var(--text);font-weight:500;font-size:13px}
+label.row .k span{color:var(--text-faint);font-size:11.5px}
+
+.switch{position:relative;flex:0 0 auto;width:40px;height:23px}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.switch .track{position:absolute;inset:0;background:#252b36;border:1px solid var(--border);border-radius:20px;transition:.2s var(--ease)}
+.switch .knob{position:absolute;top:3px;left:3px;width:15px;height:15px;background:#78829a;border-radius:50%;transition:.2s var(--ease)}
+.switch input:checked ~ .track{background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent}
+.switch input:checked ~ .knob{left:20px;background:#0b0d11}
+.switch input:focus-visible ~ .track{box-shadow:0 0 0 3px var(--accent-soft)}
+
+input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:6px;background:#252b36;outline:none}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));cursor:pointer;box-shadow:0 0 0 4px var(--accent-soft)}
+input[type="range"]::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:var(--accent);cursor:pointer}
+
+/* ============================================================
+   Topbar
+   ============================================================ */
+.topbar{
+  position:relative;z-index:5;height:58px;flex:0 0 58px;
+  display:flex;align-items:center;gap:14px;padding:0 16px;
+  border-bottom:1px solid var(--border-soft);
+  background:rgba(13,15,18,.72);backdrop-filter:blur(14px);
+}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.03em;font-size:15.5px}
+.brand .mark{
+  width:24px;height:24px;border-radius:7px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0b0d11;font-size:13px;font-weight:800;
+  box-shadow:0 6px 18px -8px rgba(124,156,255,.9);
+}
+.brand .accent{background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.spacer{flex:1}
+.kbd{
+  font-family:var(--mono);font-size:10.5px;color:var(--text-faint);
+  border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;padding:2px 6px;background:var(--panel-2);
+}
+.dot-live{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 8px var(--good);animation:pulse 2.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ============================================================
+   Layout
+   ============================================================ */
+.shell{position:relative;z-index:1;height:100vh;display:flex;flex-direction:column}
+.layout{
+  flex:1;min-height:0;display:grid;
+  grid-template-columns:256px minmax(0,1fr) 330px;
+  gap:14px;padding:14px;
+}
+.sidebar{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  overflow-y:auto;padding:16px;
+  transition:opacity .45s var(--ease),transform .45s var(--ease),filter .45s var(--ease);
+}
+.sidebar::-webkit-scrollbar{width:8px}
+.panel-title{
+  font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--text-faint);
+  margin:0 0 10px;
+}
+.group{padding:14px 0;border-top:1px solid var(--border-soft)}
+.group:first-child{padding-top:0;border-top:0}
+.group h4{margin:0 0 12px;font-size:12.5px;font-weight:600;color:var(--text);letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.group h4 .ico{color:var(--accent);font-size:13px}
+.group .stack{display:flex;flex-direction:column;gap:11px}
+.hint{font-size:11.5px;color:var(--text-faint);line-height:1.5}
+.hint b{color:var(--text-dim);font-weight:600}
+.val-chip{font-family:var(--mono);font-size:11px;color:var(--text);background:var(--panel-3);border:1px solid var(--border);border-radius:7px;padding:2px 7px}
+
+/* ============================================================
+   Stage
+   ============================================================ */
+.stage{
+  position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  padding:22px 26px 20px;overflow:hidden;
+}
+.statbar{display:flex;align-items:flex-end;gap:26px;row-gap:14px;flex-wrap:wrap;padding-bottom:16px}
+.stat .v{font-family:var(--mono);font-size:27px;font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat .v.accent{color:var(--accent)}
+.stat .v.good{color:var(--good)}
+.stat .l{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--text-faint);margin-top:7px}
+.stat.small .v{font-size:19px}
+
+/* Ghost pacer */
+.pacer-block{margin:6px 0 4px}
+.pacer{
+  position:relative;height:6px;border-radius:8px;background:#1a1e26;overflow:visible;
+}
+.pacer .ghost{
+  position:absolute;top:0;left:0;height:100%;width:0;border-radius:8px;
+  background:repeating-linear-gradient(115deg,rgba(163,123,255,.5) 0 7px,transparent 7px 14px);
+  opacity:.85;
+}
+.pacer .fill{
+  position:absolute;top:-2px;left:0;height:10px;width:0;border-radius:8px;
+  background:linear-gradient(90deg,var(--accent),var(--accent-2));
+  box-shadow:0 0 16px -4px rgba(124,156,255,.9);
+  transition:width .12s linear;
+}
+.pacer-meta{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:11.5px;color:var(--text-faint)}
+.pacer-meta .delta{font-family:var(--mono);font-weight:600;font-size:12px}
+.delta.ahead{color:var(--good)}
+.delta.behind{color:var(--warn)}
+
+/* Typing surface */
+.type-wrap{
+  flex:1;min-height:0;display:flex;align-items:center;position:relative;
+  overflow:hidden;cursor:text;
+}
+.mask{position:absolute;inset:0;pointer-events:none;z-index:2}
+.mask::before,.mask::after{content:"";position:absolute;left:0;right:0;height:70px;pointer-events:none}
+.mask::before{top:0;background:linear-gradient(var(--panel),transparent)}
+.mask::after{bottom:0;background:linear-gradient(transparent,var(--panel))}
+#words{
+  position:relative;z-index:1;
+  font-family:var(--mono);font-size:30px;line-height:1.62;font-weight:500;
+  letter-spacing:.005em;max-width:100%;width:100%;
+  user-select:none;-webkit-user-select:none;
+  transition:opacity .3s;
+}
+.word{display:inline-block;white-space:nowrap;margin-right:.5em;padding-bottom:.08em}
+.char{position:relative;color:var(--text-faint);transition:color .06s linear}
+.char.correct{color:var(--text)}
+.char.wrong{color:var(--bad)}
+.char.wrong.extra{text-decoration:underline;text-decoration-color:rgba(248,113,113,.5);text-underline-offset:4px}
+.word.flagged .char{text-decoration-color:rgba(248,113,113,.45)}
+.word.flagged::after{content:"";position:absolute}
+#caret{
+  position:absolute;z-index:3;width:2.5px;border-radius:3px;
+  background:var(--accent);box-shadow:0 0 12px -2px var(--accent);
+  transition:left .085s var(--ease),top .085s var(--ease),height .15s var(--ease),opacity .2s;
+  pointer-events:none;
+}
+#caret.blink{animation:blink 1s steps(1) infinite}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+
+.type-footer{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding-top:14px;border-top:1px solid var(--border-soft);color:var(--text-faint);font-size:12px;
+}
+.focus-label{
+  display:none;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--accent-2);
+}
+.focus-label.on{display:inline-flex}
+.focus-label .d{width:6px;height:6px;border-radius:50%;background:var(--accent-2);box-shadow:0 0 8px var(--accent-2)}
+.shake{animation:shake .26s var(--ease)}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* ============================================================
+   Right sidebar — coach
+   ============================================================ */
+.coach-card{
+  background:linear-gradient(160deg,rgba(163,123,255,.09),rgba(124,156,255,.05));
+  border:1px solid #2b3242;border-radius:14px;padding:14px;margin-bottom:14px;
+}
+.coach-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.coach-head .ai{font-size:13px;background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+.coach-head .t{font-size:12.5px;font-weight:600}
+.coach-head .grow{flex:1}
+.badge{
+  font-size:10.5px;font-weight:600;letter-spacing:.02em;padding:3px 8px;border-radius:20px;
+  background:var(--accent-soft);color:var(--accent);border:1px solid rgba(124,156,255,.3);
+}
+.badge.violet{background:rgba(163,123,255,.14);color:var(--accent-2);border-color:rgba(163,123,255,.3)}
+.badge.muted{background:var(--panel-3);color:var(--text-dim);border-color:var(--border)}
+#coachText{font-size:12.8px;line-height:1.6;color:var(--text-dim)}
+#coachText b{color:var(--text)}
+.weaklist{display:flex;flex-direction:column;gap:7px}
+.weakrow{display:flex;align-items:center;gap:10px;font-size:12.5px}
+.weakrow .kk{font-family:var(--mono);font-weight:600;color:var(--text);min-width:38px}
+.weakrow .bar{flex:1;height:6px;border-radius:6px;background:#1a1e26;overflow:hidden}
+.weakrow .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+.weakrow .ms{font-family:var(--mono);font-size:11px;color:var(--text-faint);min-width:52px;text-align:right}
+.empty{font-size:12px;color:var(--text-faint);font-style:italic}
+
+/* ============================================================
+   Overlays / modals
+   ============================================================ */
+.overlay{
+  position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;
+  background:rgba(6,8,11,.6);backdrop-filter:blur(9px);
+  opacity:0;pointer-events:none;transition:opacity .22s var(--ease);
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.modal{
+  width:100%;max-width:560px;max-height:88vh;overflow-y:auto;
+  background:rgba(22,25,32,.88);border:1px solid var(--border);border-radius:20px;
+  backdrop-filter:blur(24px) saturate(1.3);box-shadow:var(--shadow);
+  padding:22px;transform:translateY(10px) scale(.985);transition:transform .24s var(--ease);
+}
+.overlay.open .modal{transform:none}
+.modal.wide{max-width:1040px}
+.modal-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.modal-head h3{margin:0;font-size:16px;font-weight:700;letter-spacing:-.02em}
+.modal-head .grow{flex:1}
+.modal-sub{color:var(--text-dim);font-size:12.5px;line-height:1.6;margin:6px 0 18px}
+.field{margin-bottom:15px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--text-dim);margin-bottom:7px}
+.field .inline{display:flex;gap:9px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.close-x{
+  appearance:none;border:1px solid var(--border);background:var(--panel-2);color:var(--text-dim);
+  width:30px;height:30px;border-radius:9px;cursor:pointer;font-size:15px;line-height:1;display:grid;place-items:center;transition:.15s
+}
+.close-x:hover{color:var(--text);background:var(--panel-3)}
+.note{
+  font-size:11.5px;color:var(--text-faint);background:var(--bg-2);border:1px solid var(--border-soft);
+  border-radius:10px;padding:11px 12px;line-height:1.55;
+}
+.note a{color:var(--accent);text-decoration:none}
+.note a:hover{text-decoration:underline}
+
+/* Command palette */
+#palette{place-items:start center;padding-top:13vh}
+#palette .modal{max-width:620px;padding:0;overflow:hidden}
+.pal-input{
+  width:100%;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);
+  font-family:var(--ui);font-size:16px;padding:18px 20px;outline:none;border-radius:0;
+}
+.pal-input::placeholder{color:var(--text-faint)}
+.pal-list{max-height:52vh;overflow-y:auto;padding:8px}
+.pal-item{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;cursor:pointer;
+  transition:background .1s;
+}
+.pal-item .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--panel-3);font-size:13px;flex:0 0 auto}
+.pal-item .tx{flex:1;min-width:0}
+.pal-item .tx b{display:block;font-size:13px;font-weight:500;color:var(--text)}
+.pal-item .tx span{font-size:11.5px;color:var(--text-faint)}
+.pal-item.sel{background:var(--accent-soft)}
+.pal-item.sel .ic{background:rgba(124,156,255,.2)}
+.pal-empty{padding:26px;text-align:center;color:var(--text-faint);font-size:13px}
+.pal-foot{padding:9px 16px;border-top:1px solid var(--border-soft);display:flex;gap:16px;font-size:11px;color:var(--text-faint)}
+
+/* ============================================================
+   Results dashboard
+   ============================================================ */
+#results .modal{max-width:1100px;background:rgba(18,21,27,.94)}
+.res-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.res-top h3{margin:0;font-size:18px;letter-spacing:-.02em}
+.res-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:18px}
+.res-stat{background:var(--panel-2);border:1px solid var(--border);border-radius:12px;padding:13px 14px}
+.res-stat .v{font-family:var(--mono);font-size:26px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.res-stat .v.good{color:var(--good)}
+.res-stat .v.accent{color:var(--accent)}
+.res-stat .l{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-faint);margin-top:6px}
+.res-cols{display:grid;grid-template-columns:1.25fr .85fr;gap:16px}
+.card{background:var(--panel-2);border:1px solid var(--border);border-radius:14px;padding:16px}
+.card h4{margin:0 0 14px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card h4 .sub{color:var(--text-faint);font-weight:400;font-size:11.5px}
+
+/* Keyboard heatmap */
+.kbdmap{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.krow{display:flex;gap:6px}
+.key{
+  position:relative;height:40px;min-width:40px;border-radius:9px;border:1px solid var(--border);
+  background:var(--panel-3);display:grid;place-items:center;
+  font-family:var(--mono);font-size:12px;color:var(--text-dim);cursor:default;transition:transform .1s,border-color .15s;
+}
+.key:hover{transform:translateY(-2px);border-color:var(--accent);z-index:2}
+.key .cap{opacity:.9}
+.key.wide-1-5{min-width:58px}
+.key.wide-2{min-width:78px}
+.key.wide-1-75{min-width:68px}
+.key.wide-space{min-width:250px}
+.key .fn{position:absolute;top:3px;right:5px;font-size:8px;color:var(--text-faint);opacity:.7}
+.key.nodata{opacity:.45}
+.legend{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:11px;color:var(--text-faint)}
+.legend .grad{flex:1;max-width:180px;height:8px;border-radius:6px;background:linear-gradient(90deg,#4ade80,#fbbf24,#f87171)}
+#tip{
+  position:fixed;z-index:99;pointer-events:none;background:rgba(10,12,16,.95);border:1px solid var(--border);
+  border-radius:9px;padding:8px 10px;font-size:11.5px;line-height:1.5;color:var(--text);
+  box-shadow:var(--shadow);opacity:0;transition:opacity .12s;white-space:nowrap;
+}
+#tip b{font-family:var(--mono)}
+#tip .tk{color:var(--accent);font-weight:700}
+#tip .er{color:var(--bad)}
+
+/* Lists */
+.tlist{display:flex;flex-direction:column;gap:6px}
+.trow{display:flex;align-items:center;gap:10px;font-size:12.5px;padding:7px 10px;border-radius:9px;background:var(--bg-2);border:1px solid var(--border-soft)}
+.trow .kk{font-family:var(--mono);font-weight:600;color:var(--text);min-width:46px}
+.trow .nm{color:var(--text-faint);font-size:11px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow .ms{font-family:var(--mono);color:var(--accent);font-size:11.5px}
+.trow .grow{flex:1}
+canvas{width:100%;display:block;border-radius:10px}
+
+/* Zen mode */
+body.zen .sidebar{opacity:0;filter:blur(6px);transform:translateY(-6px);pointer-events:none}
+body.zen .layout{grid-template-columns:0 minmax(0,1fr) 0;gap:0}
+body.zen .stage{border-color:transparent;background:transparent;box-shadow:none}
+body.zen .topbar{opacity:.25;transition:opacity .4s var(--ease)}
+body.zen .topbar:hover{opacity:1}
+#zenPill{
+  position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:rgba(22,25,32,.9);border:1px solid var(--border);backdrop-filter:blur(14px);
+  border-radius:30px;padding:8px 16px;font-size:12px;color:var(--text-dim);z-index:40;
+  opacity:0;pointer-events:none;transition:.4s var(--ease);display:flex;align-items:center;gap:9px;
+}
+body.zen #zenPill{opacity:1;pointer-events:auto;transform:translateX(-50%)}
+body.reveal .sidebar{opacity:1;filter:none;transform:none;pointer-events:auto}
+body.reveal .layout{grid-template-columns:256px minmax(0,1fr) 330px;gap:14px}
+
+.toast{
+  position:fixed;bottom:22px;right:22px;z-index:120;
+  background:rgba(22,25,32,.95);border:1px solid var(--border);border-left:3px solid var(--accent);
+  border-radius:12px;padding:12px 16px;font-size:13px;box-shadow:var(--shadow);
+  transform:translateY(14px);opacity:0;transition:.3s var(--ease);max-width:340px;
+}
+.toast.show{transform:none;opacity:1}
+.toast.bad{border-left-color:var(--bad)}
+.toast.good{border-left-color:var(--good)}
+
+.spin{width:13px;height:13px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media (max-width:1440px){
+  .layout{grid-template-columns:236px minmax(0,1fr) 300px}
+}
+@media (max-width:1180px){
+  .layout{grid-template-columns:236px minmax(0,1fr)}
+  .sidebar.right{display:none}
+}
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr}
+  .sidebar.left{display:none}
+  #words{font-size:24px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand"><span class="mark">L</span>LockIn<span class="accent">100</span></div>
+    <div class="seg" id="modeSeg">
+      <button class="seg-btn" data-mode="ai">AI Drill</button>
+      <button class="seg-btn active" data-mode="quotes">Quotes</button>
+      <button class="seg-btn" data-mode="code">Code</button>
+      <button class="seg-btn" data-mode="custom">Custom</button>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn ghost" id="zenBtn" title="Zen Focus — auto-hides the sidebars while you type">◐ Zen</button>
+    <button class="btn ghost" id="soundQuick" title="Sound profile">♪ <span id="soundQuickLabel">Off</span></button>
+    <button class="btn ghost" id="dashBtn" title="Analytics dashboard">▤ Dashboard</button>
+    <button class="btn ghost" id="aiBtn" title="AI coach settings">✦ AI</button>
+    <button class="btn ghost" id="paletteBtn" title="Command palette">⌘K</button>
+  </header>
+
+  <div class="layout">
+    <!-- ============ LEFT: settings ============ -->
+    <aside class="sidebar left" id="leftBar">
+      <p class="panel-title">Test Setup</p>
+
+      <div class="group">
+        <h4><span class="ico">◧</span> Typing Rules</h4>
+        <div class="stack">
+          <label class="row">
+            <span class="k"><b>Strict Real-World Mode</b><span>Fix typos with Backspace before advancing</span></span>
+            <span class="switch"><input type="checkbox" id="strictToggle" checked><span class="track"></span><span class="knob"></span></span>
+          </label>
+          <label class="row">
+            <span class="k"><b>Flow Mode</b><span>Typos never block progress</span></span>
+            <span class="switch"><input type="checkbox" id="flowToggle"><span class="track"></span><span class="knob"></span></span>
+          </label>
+          <label class="row">
+            <span class="k"><b>Auto Zen Focus</b><span>Fade sidebars the moment you type</span></span>
+            <span class="switch"><input type="checkbox" id="zenAutoToggle" checked><span class="track"></span><span class="knob"></span></span>
+          </label>
+          <p class="hint">Tip: <b>Option+Delete</b> / <b>Ctrl+Backspace</b> deletes a whole word.</p>
+        </div>
+      </div>
+
+      <div class="group">
+        <h4><span class="ico">▷</span> Ghost Pacer</h4>
+        <div class="stack">
+          <label class="row">
+            <span class="k"><b>Race a ghost</b><span>Configurable target speed</span></span>
+            <span class="switch"><input type="checkbox" id="pacerToggle" checked><span class="track"></span><span class="knob"></span></span>
+          </label>
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px">
+              <span class="hint">Target speed</span>
+              <span class="val-chip" id="pacerVal">100 WPM</span>
+            </div>
+            <input type="range" id="pacerRange" min="80" max="140" step="5" value="100" />
+          </div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h4><span class="ico">♪</span> Sound Engine</h4>
+        <div class="stack">
+          <div>
+            <label for="soundSelect" style="display:block;font-size:12px;font-weight:600;color:var(--text-dim);margin-bottom:7px">Key profile</label>
+            <select id="soundSelect">
+              <option value="off">Off</option>
+              <option value="thocky">Thocky Mechanical</option>
+              <option value="crisp">Crisp Tactile</option>
+              <option value="bubble">Soft Bubble</option>
+            </select>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px">
+              <span class="hint">Volume</span><span class="val-chip" id="volVal">55%</span>
+            </div>
+            <input type="range" id="volRange" min="0" max="100" step="1" value="55" />
+          </div>
+          <label class="row"><span class="k"><b>Error chime</b><span>Subtle low buzz on a miss</span></span>
+            <span class="switch"><input type="checkbox" id="errChime" checked><span class="track"></span><span class="knob"></span></span></label>
+          <label class="row"><span class="k"><b>Pace chime</b><span>Soft tick when you fall behind the ghost</span></span>
+            <span class="switch"><input type="checkbox" id="paceChime"><span class="track"></span><span class="knob"></span></span></label>
+        </div>
+      </div>
+
+      <div class="group">
+        <h4><span class="ico">✦</span> AI Coach</h4>
+        <div class="stack">
+          <button class="btn primary block" id="genDrillBtn">✦ Generate Adaptive Drill</button>
+          <button class="btn block" id="aiSettingsBtn">OpenRouter Settings</button>
+          <p class="hint" id="aiStatus">No API key set — using the built-in offline library.</p>
+        </div>
+      </div>
+
+      <div class="group">
+        <h4><span class="ico">⌨</span> Shortcuts</h4>
+        <div class="stack hint" style="gap:8px">
+          <div style="display:flex;justify-content:space-between"><span>Restart test</span><span><span class="kbd">Tab</span> <span class="kbd">Enter</span> / <span class="kbd">Esc</span></span></div>
+          <div style="display:flex;justify-content:space-between"><span>Command palette</span><span><span class="kbd">⌘/Ctrl</span> <span class="kbd">K</span></span></div>
+          <div style="display:flex;justify-content:space-between"><span>Zen focus</span><span><span class="kbd">Alt</span> <span class="kbd">Z</span></span></div>
+          <div style="display:flex;justify-content:space-between"><span>Delete word</span><span><span class="kbd">⌥</span>/<span class="kbd">Ctrl</span> <span class="kbd">⌫</span></span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ============ CENTER: stage ============ -->
+    <main class="stage" id="stage">
+      <div class="statbar">
+        <div class="stat"><div class="v accent" id="statWpm">0</div><div class="l">wpm</div></div>
+        <div class="stat"><div class="v good" id="statAcc">100%</div><div class="l">accuracy</div></div>
+        <div class="stat small"><div class="v" id="statRaw">0</div><div class="l">raw wpm</div></div>
+        <div class="stat small"><div class="v" id="statCons">—</div><div class="l">consistency</div></div>
+        <div class="stat small"><div class="v" id="statTime">0.0</div><div class="l">seconds</div></div>
+        <div class="stat small"><div class="v" id="statWords">0/0</div><div class="l">words</div></div>
+      </div>
+
+      <div class="pacer-block">
+        <div class="pacer" id="pacer">
+          <div class="ghost" id="pacerGhost"></div>
+          <div class="fill" id="pacerFill"></div>
+        </div>
+        <div class="pacer-meta">
+          <span>Ghost pacer · <span id="pacerMetaTarget">100 WPM</span></span>
+          <span class="delta" id="pacerDelta">—</span>
+        </div>
+      </div>
+
+      <div class="type-wrap" id="typeWrap">
+        <div class="mask"></div>
+        <div id="words" aria-live="polite"></div>
+        <div id="caret" class="blink"></div>
+      </div>
+
+      <div class="type-footer">
+        <span class="focus-label" id="focusLabel"><span class="d"></span><span id="focusLabelText"></span></span>
+        <span id="footerHint">Start typing to begin — <span class="kbd">Tab</span> <span class="kbd">Enter</span> to restart</span>
+        <span id="engineMode" class="badge muted">Strict</span>
+      </div>
+    </main>
+
+    <!-- ============ RIGHT: coach ============ -->
+    <aside class="sidebar right" id="rightBar">
+      <p class="panel-title">AI Coach</p>
+      <div class="coach-card">
+        <div class="coach-head">
+          <span class="ai">✦</span><span class="t">Adaptive Insight</span><span class="grow"></span>
+          <span class="badge violet" id="coachSource">Offline</span>
+        </div>
+        <div id="coachText">Run a few tests and your coach will read your timing data here. With an OpenRouter key set, it writes a personal paragraph packed with your exact weak bigrams.</div>
+      </div>
+
+      <div class="group">
+        <h4><span class="ico">◔</span> Slowest Bigrams</h4>
+        <div class="weaklist" id="weakBigrams"><p class="empty">No data yet — finish a test.</p></div>
+      </div>
+
+      <div class="group">
+        <h4><span class="ico">✕</span> Missed Characters</h4>
+        <div class="weaklist" id="weakKeys"><p class="empty">No data yet.</p></div>
+      </div>
+
+      <div class="group">
+        <h4><span class="ico">◷</span> Last Session</h4>
+        <div class="weaklist" id="lastSession"><p class="empty">Nothing recorded yet.</p></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ============ ZEN PILL ============ -->
+<div id="zenPill">◐ Zen Focus · move the mouse to an edge to reveal panels
+  <button class="btn sm ghost" id="zenExitBtn" style="color:var(--accent)">Exit</button>
+</div>
+
+<!-- ============ AI SETTINGS MODAL ============ -->
+<div class="overlay" id="aiModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>OpenRouter — Live AI Coach</h3><span class="grow"></span>
+      <button class="close-x" data-close="aiModal">✕</button>
+    </div>
+    <p class="modal-sub">Bring your own key. Everything is stored <b>only in your browser's localStorage</b> and sent straight to OpenRouter — there is no LockIn100 server.</p>
+    <div class="field">
+      <label for="apiKeyInput">API key</label>
+      <div class="inline">
+        <input type="password" id="apiKeyInput" class="mono-input" placeholder="sk-or-v1-..." autocomplete="off" spellcheck="false" />
+        <button class="btn" id="toggleKeyBtn" style="flex:0 0 auto">Show</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="modelInput">Model</label>
+      <input type="text" id="modelInput" class="mono-input" placeholder="deepseek/deepseek-chat" spellcheck="false" />
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px">
+        <button class="btn sm" data-model="deepseek/deepseek-chat">deepseek/deepseek-chat</button>
+        <button class="btn sm" data-model="deepseek/deepseek-chat-v3-0324">deepseek-v3-0324</button>
+        <button class="btn sm" data-model="openai/gpt-4o-mini">gpt-4o-mini</button>
+        <button class="btn sm" data-model="anthropic/claude-3.5-haiku">claude-3.5-haiku</button>
+        <button class="btn sm" data-model="google/gemini-flash-1.5">gemini-flash-1.5</button>
+      </div>
+    </div>
+    <div class="note" id="aiKeyState">Key status: <b>not set</b> — offline library is active.</div>
+    <div class="modal-actions">
+      <button class="btn danger" id="clearKeyBtn">Clear key</button>
+      <button class="btn" id="testKeyBtn">Test connection</button>
+      <button class="btn primary" id="saveAiBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CUSTOM PASTE MODAL ============ -->
+<div class="overlay" id="pasteModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>Custom Practice Text</h3><span class="grow"></span>
+      <button class="close-x" data-close="pasteModal">✕</button>
+    </div>
+    <p class="modal-sub">Paste any text you like — a paragraph from a book, documentation, or a tricky passage. Line breaks become word boundaries.</p>
+    <div class="field">
+      <textarea id="pasteArea" rows="7" placeholder="Paste your text here..." spellcheck="false"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" data-close="pasteModal">Cancel</button>
+      <button class="btn primary" id="pasteUseBtn">Start with this text</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ COMMAND PALETTE ============ -->
+<div class="overlay" id="palette">
+  <div class="modal" role="dialog" aria-modal="true">
+    <input type="text" id="paletteInput" class="pal-input" placeholder="Type a command… (e.g. adaptive, sound, theme, reset)" autocomplete="off" spellcheck="false" />
+    <div class="pal-list" id="paletteList"></div>
+    <div class="pal-foot"><span><span class="kbd">↑</span><span class="kbd">↓</span> navigate</span><span><span class="kbd">↵</span> run</span><span><span class="kbd">Esc</span> close</span></div>
+  </div>
+</div>
+
+<!-- ============ RESULTS DASHBOARD ============ -->
+<div class="overlay" id="results">
+  <div class="modal wide" role="dialog" aria-modal="true">
+    <div class="res-top">
+      <h3>Session Report</h3>
+      <span class="badge" id="resMode">Quotes</span>
+      <span class="grow"></span>
+      <button class="btn" id="exportBtn">⤓ Export JSON</button>
+      <button class="btn danger" id="resetBtn">Reset stats</button>
+      <button class="btn primary" id="nextBtn">Next test</button>
+      <button class="close-x" data-close="results">✕</button>
+    </div>
+    <div class="res-grid" id="resStats"></div>
+    <div class="res-cols">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card">
+          <h4>⌨ Keystroke Heatmap <span class="sub">— hover a key for latency &amp; accuracy</span></h4>
+          <div class="kbdmap" id="heatmap"></div>
+          <div class="legend"><span>fast</span><span class="grad"></span><span>slow</span><span style="margin-left:auto">dimmed = no data</span></div>
+        </div>
+        <div class="card">
+          <h4>◷ Progress Over Time <span class="sub">— raw / net WPM &amp; consistency</span></h4>
+          <canvas id="chart" height="220"></canvas>
+          <div class="legend" style="gap:16px">
+            <span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#7c9cff;display:inline-block"></i>Raw WPM</span>
+            <span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#4ade80;display:inline-block"></i>Net WPM</span>
+            <span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#a37bff;display:inline-block"></i>Consistency</span>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card">
+          <h4>◔ Slowest Bigrams</h4>
+          <div class="tlist" id="bigramList"></div>
+        </div>
+        <div class="card">
+          <h4>⇄ Worst Finger Transitions</h4>
+          <div class="tlist" id="transList"></div>
+        </div>
+        <div class="card">
+          <h4>✦ Coach Takeaway</h4>
+          <div id="resCoach" class="hint" style="font-style:normal">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tip"></div>
+
+<script>
+/* ============================================================================
+   LockIn100 — single-file typing trainer
+   Zero build tools, zero dependencies, zero servers.
+   ========================================================================== */
+(function () {
+'use strict';
+
+/* ---------------------------------------------------------------- helpers */
+const $  = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const LS = {
+  settings: 'lockin100.settings.v1',
+  history : 'lockin100.history.v1',
+  telem   : 'lockin100.telemetry.v1'
+};
+function load(key, fallback) {
+  try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+  catch (e) { return fallback; }
+}
+function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+
+const DEFAULT_SETTINGS = {
+  mode: 'quotes',
+  strict: true,
+  flow: false,
+  zenAuto: true,
+  pacerOn: true,
+  pacerWpm: 100,
+  sound: 'off',
+  volume: 0.55,
+  errChime: true,
+  paceChime: false,
+  model: 'deepseek/deepseek-chat',
+  apiKey: '',
+  customText: ''
+};
+const settings = Object.assign({}, DEFAULT_SETTINGS, load(LS.settings, {}));
+let history   = load(LS.history, []);
+let telemetry = load(LS.telem, { keys: {}, bigrams: {}, transitions: {} });
+function persistSettings() { save(LS.settings, settings); }
+function persistTelemetry() { save(LS.telem, telemetry); }
+function persistHistory() { save(LS.history, history); }
+
+function toast(msg, kind) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind ? ' ' + kind : '');
+  el.textContent = msg;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); }, 3200);
+}
+
+/* ================================================================
+   OFFLINE CONTENT BANK — 30+ realistic quotes and code snippets.
+   Anyone cloning the repo can type immediately without an API key.
+   ================================================================ */
+const QUOTES = [
+  "The only way to do great work is to love what you do. If you haven't found it yet, keep looking and don't settle.",
+  "Simplicity is the soul of efficiency; a program that is easy to read is a program that is easy to trust.",
+  "It does not matter how slowly you go so long as you do not stop. Consistency compounds faster than intensity.",
+  "Programs must be written for people to read, and only incidentally for machines to execute them correctly.",
+  "The computer was born to solve problems that did not exist before, and quietly rewrote the way we think.",
+  "Any fool can write code that a computer can understand. Good programmers write code that humans understand.",
+  "There are only two hard things in computer science: cache invalidation, naming things, and off-by-one errors.",
+  "Fast is fine, but accuracy is everything. Speed with precision is the whole art of doing things well.",
+  "The best way to predict the future is to invent it, one deliberate keystroke at a time, without hesitation.",
+  "Talk is cheap. Show me the code, because the truth of an idea lives in the details of its implementation.",
+  "A language that does not affect the way you think about programming is not worth knowing in the first place.",
+  "Premature optimization is the root of all evil, yet thoughtful performance is the root of all delight.",
+  "You can't use up creativity. The more you use, the more you have, and the faster the ideas start to flow.",
+  "It always seems impossible until it is done. Momentum is built from a thousand small, unglamorous repetitions.",
+  "Code is like humor. When you have to explain it, it is bad. Clarity beats cleverness in every long game.",
+  "Make it work, make it right, make it fast, and then make it small enough that a stranger could maintain it.",
+  "The secret of getting ahead is getting started, and the secret of getting started is breaking the work down.",
+  "Perfection is achieved not when there is nothing more to add, but when there is nothing left to take away.",
+  "Weeks of coding can save you hours of planning, but an hour of planning can save you a week of confusion.",
+  "Measurement is the first step that leads to control and eventually to improvement, so measure the small things.",
+  "Debugging is twice as hard as writing the code in the first place, so write it as clearly as you possibly can.",
+  "Every great developer you know got there by solving problems they were unqualified to solve until they did.",
+  "Discipline is choosing between what you want now and what you want most, and the keyboard rewards discipline.",
+  "The mind is like water. When it is turbulent, it is difficult to see clearly; when calm, everything becomes simple."
+];
+
+const CODE = [
+  "const sum = arr => arr.reduce((a, b) => a + b, 0);",
+  "function debounce(fn, ms) {\n  let t;\n  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };\n}",
+  "const [first, ...rest] = items.map(({ id, name }) => ({ id, name, active: true }));",
+  "async function fetchUser(id) {\n  const res = await fetch(`/api/users/${id}`);\n  if (!res.ok) throw new Error('Request failed');\n  return res.json();\n}",
+  "export const useDebounced = (value, delay = 250) => {\n  const [v, setV] = useState(value);\n  useEffect(() => { const t = setTimeout(() => setV(value), delay); return () => clearTimeout(t); }, [value, delay]);\n  return v;\n};",
+  "def fib(n: int) -> int:\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a",
+  "from dataclasses import dataclass\n\n@dataclass\nclass Point:\n    x: float\n    y: float\n\n    def dist(self) -> float:\n        return (self.x ** 2 + self.y ** 2) ** 0.5",
+  "with open('data.txt') as f:\n    lines = [line.strip() for line in f if line.strip()]",
+  "const unique = [...new Set(flat.map(x => x.toLowerCase()))].sort();",
+  "class Stack:\n    def __init__(self):\n        self.items = []\n\n    def push(self, item):\n        self.items.append(item)\n\n    def pop(self):\n        return self.items.pop() if self.items else None",
+  "const grouped = Object.groupBy(users, u => u.role);",
+  "def quicksort(xs):\n    if len(xs) <= 1:\n        return xs\n    pivot = xs[len(xs) // 2]\n    left = [x for x in xs if x < pivot]\n    right = [x for x in xs if x > pivot]\n    return quicksort(left) + [pivot] + quicksort(right)",
+  "useEffect(() => {\n  const ctrl = new AbortController();\n  load(ctrl.signal).catch(console.error);\n  return () => ctrl.abort();\n}, []);",
+  "SELECT u.name, COUNT(o.id) AS orders\nFROM users u\nJOIN orders o ON o.user_id = u.id\nGROUP BY u.name\nHAVING COUNT(o.id) > 5\nORDER BY orders DESC;",
+  "const pipe = (...fns) => x => fns.reduce((v, f) => f(v), x);",
+  "impl Iterator for Counter {\n    type Item = u32;\n    fn next(&mut self) -> Option<Self::Item> {\n        self.count += 1;\n        if self.count < 6 { Some(self.count) } else { None }\n    }\n}"
+];
+
+function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+function buildPassage(mode) {
+  if (mode === 'code') {
+    // Chain 2-4 snippets so a test is meaty enough to measure.
+    const n = 2 + Math.floor(Math.random() * 3);
+    const parts = [];
+    for (let i = 0; i < n; i++) parts.push(pick(CODE));
+    return parts.join('\n');
+  }
+  if (mode === 'custom') return settings.customText || pick(QUOTES);
+  // quotes / ai fallback
+  const n = 2 + Math.floor(Math.random() * 2);
+  const parts = [];
+  for (let i = 0; i < n; i++) parts.push(pick(QUOTES));
+  return parts.join(' ');
+}
+
+/* ================================================================
+   SOUND ENGINE — zero-dependency Web Audio synthesizer
+   ================================================================ */
+const Sound = {
+  ctx: null, master: null, _noise: null,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = settings.volume;
+    this.master.connect(this.ctx.destination);
+  },
+  setVolume(v) { settings.volume = v; if (this.master) this.master.gain.value = v; },
+  noiseBuffer() {
+    if (this._noise) return this._noise;
+    const len = Math.floor(this.ctx.sampleRate * 0.25);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this._noise = buf;
+    return buf;
+  },
+  key(down) {
+    if (settings.sound === 'off') return;
+    this.init(); if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const jitter = 1 + (Math.random() - 0.5) * 0.14;
+    const out = this.ctx.createGain();
+    out.gain.value = down ? 0.5 : 0.22;
+    out.connect(this.master);
+    const env = (g, peak, dur) => {
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    };
+    if (settings.sound === 'thocky') {
+      const osc = this.ctx.createOscillator(); osc.type = 'sine';
+      osc.frequency.setValueAtTime(165 * jitter, t);
+      osc.frequency.exponentialRampToValueAtTime(72, t + 0.07);
+      const g = this.ctx.createGain(); env(g, 0.9, 0.09);
+      osc.connect(g).connect(out); osc.start(t); osc.stop(t + 0.11);
+      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuffer();
+      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 820;
+      const ng = this.ctx.createGain(); env(ng, 0.55, 0.05);
+      src.connect(f).connect(ng).connect(out); src.start(t); src.stop(t + 0.07);
+    } else if (settings.sound === 'crisp') {
+      const osc = this.ctx.createOscillator(); osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1750 * jitter, t);
+      osc.frequency.exponentialRampToValueAtTime(900, t + 0.02);
+      const g = this.ctx.createGain(); env(g, 0.5, 0.035);
+      osc.connect(g).connect(out); osc.start(t); osc.stop(t + 0.05);
+      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuffer();
+      const f = this.ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2400;
+      const ng = this.ctx.createGain(); env(ng, 0.35, 0.02);
+      src.connect(f).connect(ng).connect(out); src.start(t); src.stop(t + 0.03);
+    } else if (settings.sound === 'bubble') {
+      const osc = this.ctx.createOscillator(); osc.type = 'sine';
+      osc.frequency.setValueAtTime(420 * jitter, t);
+      osc.frequency.exponentialRampToValueAtTime(1250 * jitter, t + 0.045);
+      const g = this.ctx.createGain(); env(g, 0.5, 0.06);
+      osc.connect(g).connect(out); osc.start(t); osc.stop(t + 0.08);
+    }
+    setTimeout(() => { try { out.disconnect(); } catch (e) {} }, 400);
+  },
+  error() {
+    if (settings.sound === 'off' || !settings.errChime) return;
+    this.init(); if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const out = this.ctx.createGain(); out.gain.value = 0.5; out.connect(this.master);
+    [0, 0.07].forEach((off, i) => {
+      const o = this.ctx.createOscillator(); o.type = 'square';
+      o.frequency.setValueAtTime(i ? 120 : 165, t + off);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t + off);
+      g.gain.exponentialRampToValueAtTime(0.28, t + off + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.06);
+      o.connect(g).connect(out); o.start(t + off); o.stop(t + off + 0.08);
+    });
+    setTimeout(() => { try { out.disconnect(); } catch (e) {} }, 400);
+  },
+  pace() {
+    if (settings.sound === 'off' || !settings.paceChime) return;
+    this.init(); if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(880, t);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.16, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    o.connect(g).connect(this.master); o.start(t); o.stop(t + 0.1);
+  },
+  success() {
+    if (settings.sound === 'off') return;
+    this.init(); if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [523.25, 659.25, 783.99].forEach((f, i) => {
+      const o = this.ctx.createOscillator(); o.type = 'triangle';
+      o.frequency.setValueAtTime(f, t + i * 0.09);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t + i * 0.09);
+      g.gain.exponentialRampToValueAtTime(0.22, t + i * 0.09 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.32);
+      o.connect(g).connect(this.master); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.35);
+    });
+  }
+};
+
+/* ================================================================
+   TYPING ENGINE
+   ================================================================ */
+const typeWrap  = $('#typeWrap');
+const wordsEl   = $('#words');
+const caretEl   = $('#caret');
+const stageEl   = $('#stage');
+const pacerFill = $('#pacerFill');
+const pacerGhost= $('#pacerGhost');
+const pacerDelta= $('#pacerDelta');
+const footerHint= $('#footerHint');
+const engineModeEl = $('#engineMode');
+const focusLabel = $('#focusLabel');
+const focusLabelText = $('#focusLabelText');
+
+let words = [];          // passage words
+let typed = [];          // what the user typed per word
+let wordEls = [];        // .word elements
+let charEls = [];        // per-word array of char spans
+let wordsInner = null;
+let cur = 0;
+let started = false, finished = false;
+let startTime = 0, endTime = 0;
+let lastKeyTime = 0;     // for latency deltas
+let keysTotal = 0, keysCorrect = 0;
+let wordOffsetY = 0;
+let tabArmed = false, tabArmedAt = 0;
+let aiPassage = null, aiCoach = null, aiLabel = null;
+
+// session telemetry
+let sKey = {}, sBigram = {}, sTrans = {};
+let penultChar = null;   // previous correct char (for bigrams)
+let lastFinger = null;
+let samples = [];        // per-second wpm samples
+let secMark = 0, secCorrect = 0, lastSecCorrect = 0, secTicks = 0;
+
+const FINGER = (function () {
+  const m = {};
+  const add = (chars, name) => { for (const c of chars) m[c] = name; };
+  add("`1qaz", "L-pinky"); add("2wsx", "L-ring"); add("3edc", "L-middle");
+  add("45rtfgvb", "L-index"); add("67yuhjnm", "R-index"); add("8ik,", "R-middle");
+  add("9ol.", "R-ring"); add("0-=p[]\\;'/", "R-pinky"); add(" ", "Thumb");
+  return m;
+})();
+function fingerOf(ch) { return FINGER[ch.toLowerCase()] || null; }
+
+function strictActive() { return settings.strict && !settings.flow; }
+
+/* ------------------------------------------------ render a new passage */
+function startTest(mode) {
+  if (mode) settings.mode = mode;
+  persistSettings();
+  let text;
+  if (settings.mode === 'ai' && aiPassage) text = aiPassage;
+  else if (settings.mode === 'custom' && !settings.customText) text = buildPassage('quotes');
+  else text = buildPassage(settings.mode);
+
+  // collapse whitespace, split into words
+  words = text.replace(/\s+/g, ' ').trim().split(' ');
+  typed = words.map(() => '');
+  cur = 0; started = false; finished = false;
+  startTime = 0; endTime = 0; lastKeyTime = 0;
+  keysTotal = 0; keysCorrect = 0;
+  sKey = {}; sBigram = {}; sTrans = {};
+  penultChar = null; lastFinger = null;
+  samples = []; secMark = performance.now(); secCorrect = 0; lastSecCorrect = 0; secTicks = 0;
+  wordOffsetY = 0;
+  tabArmed = false;
+
+  // build DOM
+  wordsEl.innerHTML = '';
+  wordsInner = document.createElement('div');
+  wordsInner.id = 'wordsInner';
+  wordsEl.appendChild(wordsInner);
+  wordsEl.style.overflow = 'hidden';
+  wordsEl.style.maxHeight = '100%';
+  wordEls = []; charEls = [];
+  const frag = document.createDocumentFragment();
+  words.forEach(w => {
+    const wd = document.createElement('div');
+    wd.className = 'word';
+    const spans = [];
+    for (const ch of w) {
+      const s = document.createElement('span');
+      s.className = 'char';
+      s.textContent = ch;
+      wd.appendChild(s); spans.push(s);
+    }
+    frag.appendChild(wd);
+    wordEls.push(wd); charEls.push(spans);
+  });
+  wordsInner.appendChild(frag);
+
+  paint();
+  positionCaret(false);
+  updateStats();
+  updatePacer();
+  caretEl.style.opacity = '1';
+  caretEl.classList.add('blink');
+  footerHint.style.display = '';
+  setZen(false, true);
+  updateEngineBadge();
+  if (settings.mode === 'ai' && !aiPassage) {
+    footerHint.textContent = 'AI Drill selected — hit "Generate Adaptive Drill" (✦) to build a live passage, or type the fallback below.';
+  }
+}
+
+function updateEngineBadge() {
+  engineModeEl.textContent = settings.flow ? 'Flow' : (settings.strict ? 'Strict' : 'Relaxed');
+  engineModeEl.style.color = settings.flow ? 'var(--warn)' : '';
+}
+
+/* ------------------------------------------------ paint char states */
+function ensureSpans(i) {
+  const need = Math.max(words[i].length, (typed[i] || '').length);
+  const spans = charEls[i];
+  while (spans.length < need) {
+    const s = document.createElement('span'); s.className = 'char';
+    wordEls[i].appendChild(s); spans.push(s);
+  }
+  while (spans.length > need) { spans.pop().remove(); }
+}
+function paint() {
+  for (let i = 0; i < words.length; i++) {
+    ensureSpans(i);
+    const w = words[i], t = typed[i] || '', spans = charEls[i];
+    let err = false;
+    for (let j = 0; j < spans.length; j++) {
+      let cls = 'char';
+      if (j < t.length) {
+        const ok = t[j] === w[j];
+        if (ok) cls += ' correct'; else { cls += ' wrong'; if (j >= w.length) cls += ' extra'; err = true; }
+      }
+      spans[j].className = cls;
+    }
+    wordEls[i].classList.toggle('flagged', err && i < cur);
+  }
+}
+
+/* ------------------------------------------------ caret + scroll */
+function activeCharEl() {
+  const spans = charEls[cur]; if (!spans || !spans.length) return null;
+  const t = typed[cur] || '';
+  const idx = Math.min(t.length, spans.length - 1);
+  return spans[idx];
+}
+function positionCaret(animate) {
+  const el = activeCharEl(); if (!el) return;
+  const t = typed[cur] || '';
+  const atEnd = t.length >= (words[cur] || '').length;
+  const lineH = parseFloat(getComputedStyle(wordsEl).lineHeight) || 48;
+  const wrapH = typeWrap.clientHeight;
+
+  // vertical scroll so the active line stays comfortably in view
+  const lastWord = wordEls[words.length - 1];
+  const totalLines = lastWord ? Math.round((lastWord.offsetTop) / lineH) + 1 : 1;
+  const visible = Math.max(1, Math.floor(wrapH / lineH));
+  const lineIdx = Math.round(el.offsetTop / lineH);
+  let scroll = 0;
+  if (totalLines > visible) {
+    const anchor = Math.max(1, Math.floor(visible / 2));
+    scroll = clamp((lineIdx - anchor) * lineH, 0, (totalLines - visible) * lineH);
+  }
+  if (wordsInner) {
+    if (animate === false) wordsInner.style.transition = 'none';
+    wordsInner.style.transform = 'translateY(' + (-scroll) + 'px)';
+    if (animate === false) { void wordsInner.offsetHeight; wordsInner.style.transition = 'transform .18s cubic-bezier(.22,1,.36,1)'; }
+  }
+  const left = wordsEl.offsetLeft + el.offsetLeft + (atEnd ? el.offsetWidth : 0);
+  const top  = wordsEl.offsetTop + el.offsetTop - scroll;
+  caretEl.style.height = Math.round(el.offsetHeight * 0.92) + 'px';
+  caretEl.style.top = top + 'px';
+  caretEl.style.left = left + 'px';
+}
+
+/* ------------------------------------------------ stats */
+function computeCounts() {
+  let correct = 0, incorrect = 0, extra = 0, spaces = 0;
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i], t = typed[i] || '';
+    const min = Math.min(w.length, t.length);
+    for (let j = 0; j < min; j++) { if (t[j] === w[j]) correct++; else incorrect++; }
+    if (t.length > w.length) extra += t.length - w.length;
+    if (i < cur) spaces++;
+  }
+  return { correct, incorrect, extra, spaces };
+}
+function elapsedMs() { return Math.max((finished ? endTime : performance.now()) - startTime, 0); }
+function elapsedMin() { return Math.max(elapsedMs(), 700) / 60000; }
+function currentWpm() {
+  if (!started) return 0;
+  const c = computeCounts();
+  return Math.round((c.correct / 5) / elapsedMin());
+}
+function currentRaw() {
+  if (!started) return 0;
+  const c = computeCounts();
+  return Math.round(((c.correct + c.incorrect + c.extra) / 5) / elapsedMin());
+}
+function currentAcc() {
+  if (!keysTotal) return 100;
+  return Math.max(0, (keysCorrect / keysTotal) * 100);
+}
+function updateStats() {
+  $('#statWpm').textContent  = started ? currentWpm() : 0;
+  $('#statRaw').textContent  = started ? currentRaw() : 0;
+  $('#statAcc').textContent  = (started ? Math.round(currentAcc()) : 100) + '%';
+  $('#statTime').textContent = ((finished ? endTime : (started ? performance.now() : 0)) - startTime > 0
+    ? (((finished ? endTime : performance.now()) - startTime) / 1000) : 0).toFixed(1);
+  $('#statWords').textContent = (started ? Math.min(cur + 1, words.length) : 0) + '/' + words.length;
+  $('#statCons').textContent = consistency() != null ? Math.round(consistency()) + '%' : '—';
+}
+function consistency() {
+  if (samples.length < 3) return null;
+  const vals = samples.slice(1).map(s => s.net);   // drop warm-up second
+  if (!vals.length) return null;
+  const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+  if (mean <= 0) return null;
+  const variance = vals.reduce((a, b) => a + (b - mean) * (b - mean), 0) / vals.length;
+  const cv = Math.sqrt(variance) / mean;
+  return clamp((1 - cv) * 100, 0, 100);
+}
+
+/* ------------------------------------------------ ghost pacer */
+function updatePacer() {
+  const bar = pacerFill.parentElement;
+  bar.style.opacity = settings.pacerOn ? '1' : '0.25';
+  const total = words.reduce((a, w) => a + w.length, 0) + Math.max(0, words.length - 1);
+  const c = computeCounts();
+  const progressChars = c.correct + c.incorrect + c.extra + c.spaces;
+  const userFrac = total ? clamp(progressChars / total, 0, 1) : 0;
+  const expectedMs = (total / 5) / settings.pacerWpm * 60000;
+  const elapsed = started ? (finished ? endTime - startTime : performance.now() - startTime) : 0;
+  const paceFrac = expectedMs ? clamp(elapsed / expectedMs, 0, 1) : 0;
+  pacerFill.style.width  = (userFrac * 100) + '%';
+  pacerGhost.style.width = (paceFrac * 100) + '%';
+  if (settings.pacerOn && started) {
+    const deltaMs = (userFrac - paceFrac) * expectedMs;
+    const ahead = deltaMs >= 0;
+    pacerDelta.textContent = (ahead ? '+' : '') + (deltaMs / 1000).toFixed(1) + 's ' + (ahead ? 'ahead' : 'behind');
+    pacerDelta.className = 'delta ' + (ahead ? 'ahead' : 'behind');
+    if (!ahead && Math.abs(deltaMs) > 1500 && settings.paceChime && performance.now() - (lastPaceChime || 0) > 1200) {
+      lastPaceChime = performance.now(); Sound.pace();
+    }
+  } else {
+    pacerDelta.textContent = '—'; pacerDelta.className = 'delta';
+  }
+}
+let lastPaceChime = 0;
+
+/* ------------------------------------------------ telemetry capture */
+function recordKey(charTyped, expected, correct) {
+  const k = charTyped.toLowerCase();
+  const now = performance.now();
+  const dt = (started && lastKeyTime) ? (now - lastKeyTime) : null;
+  lastKeyTime = now;
+  const rec = sKey[k] || (sKey[k] = { n: 0, sum: 0, err: 0 });
+  rec.n++; if (dt != null) rec.sum += dt; if (!correct) rec.err++;
+  if (!correct) {
+    const m = telemetry.keys[k] || (telemetry.keys[k] = { n: 0, sum: 0, err: 0 });
+    // errors recorded on the pressed key are aggregated below; misses tracked separately
+  }
+  // bigram on consecutive correct chars
+  if (correct && charTyped !== ' ') {
+    const c = charTyped.toLowerCase();
+    if (penultChar != null) {
+      const bg = penultChar + c;
+      const t = telemetry.bigrams[bg] || (telemetry.bigrams[bg] = { n: 0, sum: 0, err: 0 });
+      if (dt != null) { t.n += 1; t.sum += dt; }
+      const st = sBigram[bg] || (sBigram[bg] = { n: 0, sum: 0 });
+      if (dt != null) { st.n += 1; st.sum += dt; }
+    }
+    penultChar = c;
+  } else if (charTyped === ' ') {
+    penultChar = null;
+  } else {
+    penultChar = null;
+  }
+  // finger transitions (on the key physically pressed)
+  const f = fingerOf(charTyped);
+  if (f) {
+    if (lastFinger) {
+      const key = lastFinger + '>' + f;
+      const tr = telemetry.transitions[key] || (telemetry.transitions[key] = { n: 0, sum: 0, err: 0 });
+      if (dt != null) { tr.n += 1; tr.sum += dt; }
+      const str = sTrans[key] || (sTrans[key] = { n: 0, sum: 0 });
+      if (dt != null) { str.n += 1; str.sum += dt; }
+    }
+    lastFinger = f;
+  }
+}
+function flushKeyAggregates() {
+  for (const k in sKey) {
+    const s = sKey[k], t = telemetry.keys[k] || (telemetry.keys[k] = { n: 0, sum: 0, err: 0 });
+    t.n += s.n; t.sum += s.sum; t.err += s.err;
+  }
+  persistTelemetry();
+}
+
+/* ------------------------------------------------ input handling */
+function shake() { stageEl.classList.remove('shake'); void stageEl.offsetWidth; stageEl.classList.add('shake'); }
+
+function onPrintable(ch) {
+  if (finished) return;
+  const now = performance.now();
+  if (!started) {
+    started = true; startTime = now; lastKeyTime = 0; secMark = now;
+    caretEl.classList.remove('blink');
+    footerHint.style.display = 'none';
+    if (settings.zenAuto) setZen(true);
+  }
+  const w = words[cur];
+  const t = typed[cur] || '';
+  const correct = (t.length < w.length) && (ch === w[t.length]);
+  const wasExtra = t.length >= w.length;
+  typed[cur] = t + ch;
+  keysTotal++;
+  if (correct) keysCorrect++;
+  recordKey(ch, w[t.length] != null ? w[t.length] : '', correct);
+  if (!correct) {
+    Sound.error();
+    const exp = w[t.length];
+    if (exp != null) {
+      const ms = telemetry.miss || (telemetry.miss = {});
+      ms[exp] = (ms[exp] || 0) + 1;
+    }
+    // small visual shake only if the char is clearly wrong (not an extra at the end)
+    if (!wasExtra) shake();
+  } else {
+    Sound.key(true);
+  }
+  paint();
+  positionCaret();
+  updateStats(); updatePacer();
+  // auto-finish on last word completed correctly
+  if (cur === words.length - 1 && typed[cur] === words[cur]) finishTest();
+}
+
+function onSpace() {
+  if (finished) return;
+  const w = words[cur], t = typed[cur] || '';
+  if (strictActive() && t !== w) {
+    Sound.error(); shake();
+    keysTotal++; recordKey(' ', '', false);
+    updateStats();
+    return;
+  }
+  keysTotal++;
+  if (t === w) keysCorrect++;
+  recordKey(' ', '', t === w);
+  lastKeyTime = performance.now();
+  if (cur >= words.length - 1) { finishTest(); return; }
+  cur++;
+  penultChar = null;
+  paint(); positionCaret();
+  updateStats(); updatePacer();
+}
+
+function onBackspace(alt) {
+  if (finished) return;
+  const t = typed[cur] || '';
+  if (alt) {
+    if (t.length > 0) typed[cur] = '';
+    else if (cur > 0) { cur--; typed[cur] = ''; }
+  } else {
+    if (t.length > 0) typed[cur] = t.slice(0, -1);
+    else if (cur > 0) { cur--; typed[cur] = (typed[cur] || '').slice(0, -1); }
+    else return;
+  }
+  penultChar = null;
+  lastKeyTime = 0;
+  paint(); positionCaret();
+  updateStats(); updatePacer();
+}
+
+function onKeyDown(e) {
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  const overlayOpen = $$('.overlay.open').length > 0;
+
+  // global shortcuts
+  if ((e.metaKey || e.ctrlKey) && e.code === 'KeyK') { e.preventDefault(); openPalette(); return; }
+  if (e.altKey && e.code === 'KeyZ') { e.preventDefault(); setZen(!document.body.classList.contains('zen')); return; }
+
+  if (overlayOpen) {
+    if (e.key === 'Escape' && !inField) { closeAllOverlays(); }
+    if ($('#palette').classList.contains('open')) return handlePaletteKeys(e);
+    return;
+  }
+  if (inField) return;
+
+  if (e.key === 'Escape') { e.preventDefault(); startTest(); return; }
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    tabArmed = true; tabArmedAt = performance.now();
+    footerHint.style.display = '';
+    footerHint.innerHTML = 'Press <span class="kbd">Enter</span> to restart · <span class="kbd">Esc</span> also restarts';
+    return;
+  }
+  if (e.key === 'Enter') {
+    if (tabArmed && performance.now() - tabArmedAt < 4000) { e.preventDefault(); startTest(); return; }
+    return;
+  }
+  if (e.key === 'Backspace') { e.preventDefault(); onBackspace(e.altKey || e.ctrlKey); return; }
+  if (e.key === 'Delete') { e.preventDefault(); onBackspace(true); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;   // ignore other browser / modifier shortcuts
+  if (e.key === ' ') { e.preventDefault(); onSpace(); return; }
+  if (e.key.length === 1) { e.preventDefault(); onPrintable(e.key); return; }
+}
+
+/* ------------------------------------------------ finish + record */
+function finishTest() {
+  if (finished) return;
+  finished = true; endTime = performance.now();
+  caretEl.classList.remove('blink'); caretEl.style.opacity = '0';
+  Sound.success();
+  footerHint.style.display = '';
+  footerHint.innerHTML = 'Test complete — <span class="kbd">Tab</span> <span class="kbd">Enter</span> for another · <span class="kbd">⌘K</span> for commands';
+
+  const net = currentWpm(), raw = currentRaw(), acc = currentAcc(), cons = consistency();
+  const seconds = (endTime - startTime) / 1000;
+  const c = computeCounts();
+  const entry = {
+    ts: Date.now(), mode: settings.mode, net, raw, acc: Math.round(acc * 10) / 10,
+    consistency: cons != null ? Math.round(cons) : null, seconds: Math.round(seconds * 10) / 10,
+    chars: c.correct + c.incorrect + c.extra + c.spaces, errors: keysTotal - keysCorrect,
+    wpmTarget: settings.pacerWpm
+  };
+  history.push(entry); if (history.length > 200) history = history.slice(-200);
+  persistHistory();
+  flushKeyAggregates();
+
+  sessionBigrams = topEntries(sBigram, 5);
+  sessionTrans   = topEntries(sTrans, 5);
+  renderCoachPanel();
+  setTimeout(() => showResults(entry), 420);
+}
+
+let sessionBigrams = [], sessionTrans = [];
+
+/* ------------------------------------------------ live ticker */
+let rafId = null;
+function tick() {
+  if (started && !finished) {
+    updateStats(); updatePacer();
+    const now = performance.now();
+    if (now - secMark >= 1000) {
+      secMark = now;
+      const c = computeCounts();
+      const delta = c.correct - lastSecCorrect;
+      lastSecCorrect = c.correct;
+      samples.push({ t: Math.round((now - startTime) / 1000), net: (delta / 5) * 60, raw: currentRaw() });
+    }
+  }
+  rafId = requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+// keep caret glued on resize
+window.addEventListener('resize', () => { positionCaret(false); });
+
+/* ================================================================
+   TELEMETRY HELPERS
+   ================================================================ */
+function topEntries(obj, n, minN) {
+  const arr = [];
+  for (const k in obj) { const v = obj[k]; if (!v.n || v.n < (minN || 1)) continue; arr.push({ key: k, n: v.n, avg: v.sum / v.n }); }
+  arr.sort((a, b) => b.avg - a.avg);
+  return arr.slice(0, n);
+}
+function topMissed(n) {
+  const arr = [];
+  const miss = telemetry.miss || {};
+  for (const k in miss) arr.push({ key: k, n: miss[k] });
+  if (!arr.length) { const keys = telemetry.keys || {}; for (const k in keys) if (keys[k].err) arr.push({ key: k, n: keys[k].err }); }
+  arr.sort((a, b) => b.n - a.n);
+  return arr.slice(0, n);
+}
+function topErrorKeys(n) {
+  const arr = []; const keys = telemetry.keys || {};
+  for (const k in keys) { const v = keys[k]; if (v.n >= 4 && v.err) arr.push({ key: k, n: v.n, err: v.err, rate: v.err / v.n, avg: v.sum / v.n }); }
+  arr.sort((a, b) => b.rate - a.rate);
+  return arr.slice(0, n);
+}
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------------------------------------------------------------- coach */
+function autoCoach() {
+  const last = history[history.length - 1];
+  const bg = topEntries(telemetry.bigrams, 5, 4);
+  const misses = topMissed(4);
+  const trans = topEntries(telemetry.transitions, 3, 4);
+  if (!last) return 'No data yet. Finish a test and I will read your timing data back to you here.';
+  const gap = Math.round(settings.pacerWpm - last.net);
+  const bgNames = bg.slice(0, 3).map(b => '<b>' + b.key + '</b>').join(', ');
+  const missNames = misses.slice(0, 3).map(m => '<b>' + (m.key === ' ' ? 'space' : m.key) + '</b>').join(', ');
+  const s1 = gap > 0
+    ? 'You are <b>' + gap + ' WPM</b> off the ' + settings.pacerWpm + ' WPM ghost at ' + last.net + ' WPM and ' + Math.round(last.acc) + '% accuracy.'
+    : 'You beat the ' + settings.pacerWpm + ' WPM ghost at <b>' + last.net + ' WPM</b> — raise the target speed to keep the pressure on.';
+  const s2 = bg.length
+    ? 'Your slowest transitions cluster around ' + (bgNames || '—') + (trans.length ? ' (' + trans[0].key.replace('>', ' → ') + ' costs ' + Math.round(trans[0].avg) + 'ms)' : '') + '; hammer those pairs and your accuracy on ' + (missNames || 'repeat keys') + ' will lift with them.'
+    : 'Keep going — I need a few more keystrokes before the pattern is clear.';
+  return s1 + ' ' + s2;
+}
+function renderCoachPanel() {
+  // slowest bigrams
+  const bg = topEntries(telemetry.bigrams, 5, 3);
+  const maxBg = bg.length ? bg[0].avg : 1;
+  $('#weakBigrams').innerHTML = bg.length
+    ? bg.map(b => '<div class="weakrow"><span class="kk">' + escapeHtml(b.key) + '</span><span class="bar"><i style="width:' + Math.round(b.avg / maxBg * 100) + '%"></i></span><span class="ms">' + Math.round(b.avg) + 'ms</span></div>').join('')
+    : '<p class="empty">No data yet — finish a test.</p>';
+  // missed characters
+  const mk = topMissed(5);
+  const maxMk = mk.length ? mk[0].n : 1;
+  $('#weakKeys').innerHTML = mk.length
+    ? mk.map(m => '<div class="weakrow"><span class="kk">' + escapeHtml(m.key === ' ' ? '␣' : m.key) + '</span><span class="bar"><i style="width:' + Math.round(m.n / maxMk * 100) + '%"></i></span><span class="ms">×' + m.n + '</span></div>').join('')
+    : '<p class="empty">No data yet.</p>';
+  // last session
+  const last = history[history.length - 1];
+  $('#lastSession').innerHTML = last
+    ? '<div class="weakrow"><span class="kk">' + last.net + '</span><span class="bar"><i style="width:' + clamp(last.net / Math.max(settings.pacerWpm, 1) * 100, 0, 100) + '%"></i></span><span class="ms">wpm</span></div>' +
+      '<div class="weakrow"><span class="kk">' + Math.round(last.acc) + '%</span><span class="bar"><i style="width:' + clamp(last.acc, 0, 100) + '%"></i></span><span class="ms">acc</span></div>' +
+      '<div class="weakrow"><span class="kk">' + (last.consistency != null ? last.consistency : '—') + '</span><span class="bar"><i style="width:' + (last.consistency || 0) + '%"></i></span><span class="ms">cons</span></div>'
+    : '<p class="empty">Nothing recorded yet.</p>';
+  // coaching text
+  if (aiCoach) {
+    $('#coachText').textContent = aiCoach;
+    $('#coachSource').textContent = 'AI';
+    $('#coachSource').className = 'badge';
+  } else {
+    $('#coachText').innerHTML = autoCoach();
+    $('#coachSource').textContent = 'Offline';
+    $('#coachSource').className = 'badge violet';
+  }
+  if (aiLabel) {
+    focusLabel.classList.add('on'); focusLabelText.textContent = aiLabel;
+  }
+}
+
+/* ================================================================
+   QWERTY HEATMAP
+   ================================================================ */
+const KB_ROWS = [
+  [['`', '`', '1'], ['1', '1', '1'], ['2', '2', '1'], ['3', '3', '1'], ['4', '4', '1'], ['5', '5', '1'], ['6', '6', '1'], ['7', '7', '1'], ['8', '8', '1'], ['9', '9', '1'], ['0', '0', '1'], ['-', '-', '1'], ['=', '=', '1'], ['backspace', '⌫', 'wide-2']],
+  [['tab', 'tab', 'wide-1-5'], ['q', 'q', '1'], ['w', 'w', '1'], ['e', 'e', '1'], ['r', 'r', '1'], ['t', 't', '1'], ['y', 'y', '1'], ['u', 'u', '1'], ['i', 'i', '1'], ['o', 'o', '1'], ['p', 'p', '1'], ['[', '[', '1'], [']', ']', '1'], ['\\', '\\', 'wide-1-5']],
+  [['caps', 'caps', 'wide-1-75'], ['a', 'a', '1'], ['s', 's', '1'], ['d', 'd', '1'], ['f', 'f', '1'], ['g', 'g', '1'], ['h', 'h', '1'], ['j', 'j', '1'], ['k', 'k', '1'], ['l', 'l', '1'], [';', ';', '1'], ["'", "'", '1'], ['enter', '↵', 'wide-1-75']],
+  [['shift', 'shift', 'wide-2'], ['z', 'z', '1'], ['x', 'x', '1'], ['c', 'c', '1'], ['v', 'v', '1'], ['b', 'b', '1'], ['n', 'n', '1'], ['m', 'm', '1'], [',', ',', '1'], ['.', '.', '1'], ['/', '/', '1'], ['shift2', 'shift', 'wide-2']],
+  [[' ', 'space', 'wide-space']]
+];
+function buildHeatmapDom() {
+  const host = $('#heatmap');
+  host.innerHTML = '';
+  KB_ROWS.forEach(row => {
+    const r = document.createElement('div'); r.className = 'krow';
+    row.forEach(([id, cap, w]) => {
+      const k = document.createElement('div');
+      k.className = 'key ' + (w === '1' ? '' : w);
+      k.dataset.key = id;
+      k.innerHTML = '<span class="cap">' + escapeHtml(cap) + '</span>';
+      r.appendChild(k);
+    });
+    host.appendChild(r);
+  });
+}
+function heatSource() {
+  const sessionKeys = Object.keys(sKey).length;
+  const src = {};
+  const base = sessionKeys >= 8 ? sKey : null;
+  const keys = base || telemetry.keys;
+  for (const k in keys) { const v = keys[k]; src[k] = { n: v.n, avg: v.n ? v.sum / v.n : 0, err: v.err || 0 }; }
+  return src;
+}
+function renderHeatmap() {
+  const src = heatSource();
+  const avgs = Object.values(src).filter(v => v.n > 0).map(v => v.avg);
+  let lo = 70, hi = 300;
+  if (avgs.length) { lo = Math.min.apply(null, avgs); hi = Math.max.apply(null, avgs); if (hi - lo < 40) hi = lo + 40; }
+  $$('#heatmap .key').forEach(el => {
+    const id = el.dataset.key;
+    const d = src[id] || (id === ' ' ? src[' '] : null);
+    if (!d || !d.n) { el.style.background = ''; el.style.borderColor = ''; el.style.color = ''; el.classList.add('nodata'); el._d = null; }
+    else {
+      el.classList.remove('nodata');
+      const t = clamp((d.avg - lo) / (hi - lo), 0, 1);
+      const hue = Math.round(140 * (1 - t));
+      const errRate = d.n ? d.err / d.n : 0;
+      const light = 30 + (1 - clamp(errRate * 4, 0, 1)) * 12;
+      el.style.background = 'hsl(' + hue + ' 60% ' + light + '%)';
+      el.style.borderColor = errRate > 0.06 ? 'rgba(248,113,113,.65)' : 'rgba(255,255,255,.06)';
+      el.style.color = '#0c0e12';
+      el._d = d;
+    }
+  });
+}
+const tipEl = $('#tip');
+document.addEventListener('mousemove', e => {
+  const key = e.target.closest && e.target.closest('#heatmap .key');
+  if (key && key._d) {
+    const d = key._d;
+    const acc = d.n ? (100 * (1 - d.err / d.n)) : 100;
+    tipEl.innerHTML = '<span class="tk">' + escapeHtml(key.dataset.key === ' ' ? 'space' : key.dataset.key) + '</span> · <b>' + Math.round(d.avg) + 'ms</b><br>' +
+      'acc <b>' + Math.round(acc) + '%</b> · ' + d.n + ' hits' + (d.err ? ' · <span class="er">' + d.err + ' miss</span>' : '');
+    tipEl.style.opacity = '1';
+    const r = tipEl.getBoundingClientRect();
+    tipEl.style.left = clamp(e.clientX + 14, 8, innerWidth - r.width - 8) + 'px';
+    tipEl.style.top = clamp(e.clientY - r.height - 12, 8, innerHeight - r.height - 8) + 'px';
+  } else {
+    tipEl.style.opacity = '0';
+  }
+});
+
+/* ================================================================
+   CANVAS CHART
+   ================================================================ */
+function renderChart() {
+  const cv = $('#chart');
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth || 760, h = 220;
+  cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const data = history.slice(-60);
+  const padL = 42, padR = 16, padT = 16, padB = 28;
+  const cw = w - padL - padR, ch = h - padT - padB;
+  ctx.font = '10px Inter, sans-serif';
+
+  let maxW = 100;
+  data.forEach(d => { maxW = Math.max(maxW, d.raw || 0, d.net || 0); });
+  maxW = Math.ceil(maxW / 20) * 20;
+
+  ctx.strokeStyle = '#1e232c'; ctx.fillStyle = '#5b6474'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + ch - (ch * i / 4);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + cw, y); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText(String(Math.round(maxW * i / 4)), padL - 8, y + 3);
+  }
+  if (data.length < 1) {
+    ctx.fillStyle = '#5b6474'; ctx.textAlign = 'center';
+    ctx.fillText('Finish a few tests to see your trend', padL + cw / 2, padT + ch / 2);
+    return;
+  }
+  const X = i => padL + (data.length === 1 ? cw / 2 : (i / (data.length - 1)) * cw);
+  const YW = v => padT + ch - (clamp(v, 0, maxW) / maxW) * ch;
+  const YC = v => padT + ch - (clamp(v, 0, 100) / 100) * ch;
+  const series = (vals, yf, color, fill) => {
+    ctx.beginPath();
+    vals.forEach((v, i) => { const x = X(i), y = yf(v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.shadowColor = color; ctx.shadowBlur = 8; ctx.stroke(); ctx.shadowBlur = 0;
+    if (fill) {
+      ctx.lineTo(X(vals.length - 1), padT + ch); ctx.lineTo(X(0), padT + ch); ctx.closePath();
+      const g = ctx.createLinearGradient(0, padT, 0, padT + ch);
+      g.addColorStop(0, color.replace('rgb', 'rgba').replace(')', ',.22)')); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fill();
+    }
+  };
+  series(data.map(d => d.net), YW, 'rgb(74,222,128)', true);
+  series(data.map(d => d.raw), YW, 'rgb(124,156,255)', false);
+  series(data.map(d => d.consistency == null ? 0 : d.consistency), YC, 'rgb(163,123,255)', false);
+  // point markers (so a single session still shows)
+  const dot = (vals, yf, color) => vals.forEach((v, i) => {
+    ctx.beginPath(); ctx.arc(X(i), yf(v), 2.8, 0, Math.PI * 2);
+    ctx.fillStyle = color; ctx.fill();
+  });
+  dot(data.map(d => d.net), YW, 'rgb(74,222,128)');
+  dot(data.map(d => d.raw), YW, 'rgb(124,156,255)');
+  dot(data.map(d => d.consistency == null ? 0 : d.consistency), YC, 'rgb(163,123,255)');
+  // x labels
+  ctx.fillStyle = '#5b6474'; ctx.textAlign = 'center';
+  ctx.fillText('1', X(0), h - 8);
+  if (data.length > 1) ctx.fillText(String(data.length), X(data.length - 1), h - 8);
+}
+
+/* ================================================================
+   RESULTS DASHBOARD
+   ================================================================ */
+const MODE_LABEL = { ai: 'AI Drill', quotes: 'Real Quotes', code: 'Code Snippet', custom: 'Custom Text' };
+function statCard(v, l, cls) {
+  return '<div class="res-stat"><div class="v ' + (cls || '') + '">' + v + '</div><div class="l">' + l + '</div></div>';
+}
+function showResults(entry) {
+  $('#resMode').textContent = MODE_LABEL[entry.mode] || entry.mode;
+  $('#resStats').innerHTML =
+    statCard(entry.net, 'net wpm', 'accent') +
+    statCard(entry.raw, 'raw wpm') +
+    statCard(Math.round(entry.acc) + '%', 'accuracy', 'good') +
+    statCard(entry.consistency != null ? entry.consistency + '%' : '—', 'consistency') +
+    statCard(entry.seconds + 's', 'duration') +
+    statCard(entry.chars, 'characters') +
+    statCard(entry.errors, 'errors') +
+    statCard(settings.pacerWpm, 'ghost target');
+
+  buildHeatmapDom(); renderHeatmap();
+
+  const bg = sessionBigrams.length ? sessionBigrams : topEntries(telemetry.bigrams, 5, 3);
+  const maxBg = bg.length ? bg[0].avg : 1;
+  $('#bigramList').innerHTML = bg.length
+    ? bg.map(b => '<div class="trow"><span class="kk">' + escapeHtml(b.key) + '</span><span class="nm">' + (b.n || '') + ' hits</span><span class="grow"></span><span class="ms">' + Math.round(b.avg) + 'ms</span></div>').join('')
+    : '<p class="empty">Not enough data.</p>';
+
+  const tr = sessionTrans.length ? sessionTrans : topEntries(telemetry.transitions, 5, 3);
+  $('#transList').innerHTML = tr.length
+    ? tr.map(t => '<div class="trow"><span class="kk">' + escapeHtml(t.key.replace('>', ' → ')) + '</span><span class="grow"></span><span class="ms">' + Math.round(t.avg) + 'ms</span></div>').join('')
+    : '<p class="empty">Not enough data.</p>';
+
+  $('#resCoach').innerHTML = aiCoach ? escapeHtml(aiCoach) : autoCoach();
+
+  setTimeout(renderChart, 30);
+  openOverlay('results');
+}
+
+function exportJSON() {
+  const payload = {
+    app: 'LockIn100', exported: new Date().toISOString(),
+    settings: Object.assign({}, settings, { apiKey: undefined }),
+    history, telemetry
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'lockin100-stats-' + Date.now() + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Stats exported as JSON', 'good');
+}
+function resetStats() {
+  if (!confirm('Reset all LockIn100 statistics? This clears your history, heatmap and bigram data. It cannot be undone.')) return;
+  history = []; telemetry = { keys: {}, bigrams: {}, transitions: {}, miss: {} };
+  persistHistory(); persistTelemetry();
+  renderCoachPanel();
+  toast('All statistics reset', 'good');
+}
+
+/* ================================================================
+   ZEN FOCUS
+   ================================================================ */
+function setZen(on, instant) {
+  const was = document.body.classList.contains('zen');
+  if (instant) document.body.style.transition = 'none';
+  document.body.classList.toggle('zen', on);
+  if (on) { document.body.classList.remove('reveal'); }
+  if (instant) { void document.body.offsetWidth; document.body.style.transition = ''; }
+  if (on !== was) $('#zenBtn').textContent = on ? '◐ Zen on' : '◐ Zen';
+}
+document.addEventListener('mousemove', e => {
+  if (!document.body.classList.contains('zen')) return;
+  const edge = 46;
+  if (e.clientX < edge || e.clientX > innerWidth - edge) document.body.classList.add('reveal');
+  else document.body.classList.remove('reveal');
+});
+
+/* ================================================================
+   OVERLAYS
+   ================================================================ */
+function openOverlay(id) { const el = document.getElementById(id); if (el) el.classList.add('open'); }
+function closeOverlay(id) { const el = document.getElementById(id); if (el) el.classList.remove('open'); }
+function closeAllOverlays() { $$('.overlay.open').forEach(o => o.classList.remove('open')); }
+document.addEventListener('click', e => { const c = e.target.closest('[data-close]'); if (c) closeOverlay(c.dataset.close); });
+document.addEventListener('mousedown', e => { if (e.target.classList && e.target.classList.contains('overlay')) closeOverlay(e.target.id); });
+
+/* ================================================================
+   COMMAND PALETTE
+   ================================================================ */
+const SOUND_LABEL = { off: 'Off', thocky: 'Thocky Mechanical', crisp: 'Crisp Tactile', bubble: 'Soft Bubble' };
+let palItems = [], palSel = 0;
+
+function buildCommands() {
+  const c = [];
+  c.push({ ic: '✦', title: 'AI Adaptive Drill', sub: 'Generate a live passage from your own weak spots', run() { closeAllOverlays(); generateDrill(); } });
+  c.push({ ic: '❝', title: 'Switch to Real Quotes', sub: 'Realistic sentences and prose', run() { closeAllOverlays(); setMode('quotes'); } });
+  c.push({ ic: '{}', title: 'Switch to Code Snippets', sub: 'JavaScript / Python / SQL', run() { closeAllOverlays(); setMode('code'); } });
+  c.push({ ic: '✎', title: 'Custom text…', sub: 'Paste your own passage', run() { closeAllOverlays(); openPaste(); } });
+  c.push({ ic: '⟳', title: 'Restart test', sub: 'Fresh passage', run() { closeAllOverlays(); startTest(); } });
+  c.push({ ic: '◐', title: (document.body.classList.contains('zen') ? 'Disable' : 'Enable') + ' Zen Focus', sub: 'Fade the sidebars away', run() { closeAllOverlays(); setZen(!document.body.classList.contains('zen')); } });
+  c.push({ ic: '◧', title: (settings.strict && !settings.flow ? 'Disable' : 'Enable') + ' Strict Real-World Mode', sub: 'Backspace to fix typos', run() { settings.strict = !settings.strict; settings.flow = false; $('#flowToggle').checked = false; $('#strictToggle').checked = settings.strict; persistSettings(); updateEngineBadge(); closeAllOverlays(); toast('Strict mode ' + (settings.strict ? 'on' : 'off')); } });
+  c.push({ ic: '∞', title: (settings.flow ? 'Disable' : 'Enable') + ' Flow Mode', sub: 'Typos never block progress', run() { settings.flow = !settings.flow; $('#flowToggle').checked = settings.flow; persistSettings(); updateEngineBadge(); closeAllOverlays(); toast('Flow mode ' + (settings.flow ? 'on' : 'off')); } });
+  c.push({ ic: '▷', title: (settings.pacerOn ? 'Hide' : 'Show') + ' Ghost Pacer', run() { settings.pacerOn = !settings.pacerOn; $('#pacerToggle').checked = settings.pacerOn; persistSettings(); updatePacer(); closeAllOverlays(); } });
+  [80, 100, 120, 140].forEach(w => c.push({ ic: '▷', title: 'Ghost speed: ' + w + ' WPM', sub: 'Set the pace car', run() { settings.pacerWpm = w; $('#pacerRange').value = w; syncPacerLabels(); persistSettings(); updatePacer(); closeAllOverlays(); } }));
+  c.push({ ic: '♪', title: 'Sound: Off', run() { closeAllOverlays(); setSound('off'); } });
+  c.push({ ic: '♪', title: 'Sound: Thocky Mechanical', run() { closeAllOverlays(); setSound('thocky'); } });
+  c.push({ ic: '♪', title: 'Sound: Crisp Tactile', run() { closeAllOverlays(); setSound('crisp'); } });
+  c.push({ ic: '♪', title: 'Sound: Soft Bubble', run() { closeAllOverlays(); setSound('bubble'); } });
+  c.push({ ic: '✦', title: 'OpenRouter AI settings…', sub: 'Bring your own key', run() { closeAllOverlays(); openAiModal(); } });
+  c.push({ ic: '▤', title: 'Open analytics dashboard', run() { closeAllOverlays(); openDashboard(); } });
+  c.push({ ic: '⤓', title: 'Export stats (JSON)', run() { closeAllOverlays(); exportJSON(); } });
+  c.push({ ic: '↺', title: 'Reset all statistics', run() { closeAllOverlays(); resetStats(); } });
+  return c;
+}
+function openPalette() { openOverlay('palette'); const i = $('#paletteInput'); i.value = ''; renderPalette(''); setTimeout(() => i.focus(), 30); }
+function renderPalette(q) {
+  const all = buildCommands();
+  palItems = q ? all.filter(c => (c.title + ' ' + (c.sub || '')).toLowerCase().includes(q.toLowerCase())) : all;
+  palSel = 0; drawPal();
+}
+function drawPal() {
+  const list = $('#paletteList');
+  if (!palItems.length) { list.innerHTML = '<div class="pal-empty">No matching commands</div>'; return; }
+  list.innerHTML = palItems.map((c, i) =>
+    '<div class="pal-item' + (i === palSel ? ' sel' : '') + '" data-i="' + i + '">' +
+    '<span class="ic">' + escapeHtml(c.ic) + '</span><span class="tx"><b>' + escapeHtml(c.title) + '</b>' +
+    (c.sub ? '<span>' + escapeHtml(c.sub) + '</span>' : '') + '</span></div>').join('');
+  const sel = list.querySelector('.pal-item.sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
+}
+function runPalItem(i) { const c = palItems[i]; if (c) c.run(); }
+function handlePaletteKeys(e) {
+  if (e.key === 'ArrowDown') { e.preventDefault(); palSel = Math.min(palSel + 1, palItems.length - 1); drawPal(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); palSel = Math.max(palSel - 1, 0); drawPal(); }
+  else if (e.key === 'Enter') { e.preventDefault(); runPalItem(palSel); }
+  else if (e.key === 'Escape') { e.preventDefault(); closeOverlay('palette'); }
+}
+$('#paletteList').addEventListener('click', e => { const it = e.target.closest('.pal-item'); if (it) runPalItem(Number(it.dataset.i)); });
+$('#paletteInput').addEventListener('input', e => renderPalette(e.target.value));
+
+/* ================================================================
+   OPENROUTER — Bring Your Own Key
+   ================================================================ */
+async function callOpenRouter(messages, opts) {
+  opts = opts || {};
+  if (!settings.apiKey) throw new Error('No OpenRouter API key set');
+  const body = { model: settings.model || 'deepseek/deepseek-chat', messages, temperature: opts.temperature != null ? opts.temperature : 0.85 };
+  if (opts.json) body.response_format = { type: 'json_object' };
+  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + settings.apiKey,
+      'HTTP-Referer': (location.origin && location.origin !== 'null') ? location.origin : 'https://lockin100.local',
+      'X-Title': 'LockIn100'
+    },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    let msg = res.status + ' ' + res.statusText;
+    try { const j = await res.json(); if (j.error && j.error.message) msg = j.error.message; } catch (e) {}
+    throw new Error(msg);
+  }
+  const json = await res.json();
+  const content = json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content;
+  if (!content) throw new Error('Model returned an empty response');
+  return content;
+}
+function parseJsonLoose(s) {
+  s = String(s).trim();
+  const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/i); if (fence) s = fence[1].trim();
+  try { return JSON.parse(s); } catch (e) {}
+  const first = s.indexOf('{'), last = s.lastIndexOf('}');
+  if (first >= 0 && last > first) { try { return JSON.parse(s.slice(first, last + 1)); } catch (e) {} }
+  return null;
+}
+
+const DRILL_SYSTEM =
+  'You are an elite typing coach for competitive typists who already hit 70+ WPM and want to break 100 WPM. ' +
+  'You are given the user\'s weak bigrams, missed characters, current WPM and accuracy. ' +
+  'Respond with ONLY a single valid JSON object, no prose, no markdown, using exactly these keys: ' +
+  '"text" — a realistic, engaging 40 to 50 word paragraph with natural capitalization and punctuation, densely packed with words containing the user\'s exact weak bigrams and missed keys; make it read like real prose, never a word list, never repeat the same word; ' +
+  '"coachFeedback" — a sharp, two-sentence, data-driven insight naming what caused the slowdown and how to lock in for the next round; ' +
+  '"focusDrillLabel" — a short tag like "Targeting: br / th / shift-keys". ' +
+  'Keep "text" under 50 words and free of quotation marks.';
+
+async function generateDrill() {
+  if (!settings.apiKey) {
+    toast('Add your OpenRouter key for the live AI coach — showing the offline library meanwhile.', 'bad');
+    setMode('ai'); aiPassage = null; aiCoach = null; aiLabel = null; startTest('ai'); openAiModal(); return;
+  }
+  const btn = $('#genDrillBtn'); const old = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Building your drill…';
+  try {
+    const last = history[history.length - 1] || {};
+    const payload = {
+      currentWPM: last.net || 0,
+      accuracy: Math.round(last.acc != null ? last.acc : 100),
+      targetWPM: settings.pacerWpm,
+      slowestBigrams: topEntries(telemetry.bigrams, 5, 2).map(b => b.key),
+      missedCharacters: topMissed(5).map(m => m.key),
+      weakKeys: topErrorKeys(5).map(k => k.key)
+    };
+    const raw = await callOpenRouter([
+      { role: 'system', content: DRILL_SYSTEM },
+      { role: 'user', content: 'Here is my typing telemetry as JSON:\n' + JSON.stringify(payload) }
+    ], { json: true, temperature: 0.9 });
+    const data = parseJsonLoose(raw);
+    if (!data || !data.text) throw new Error('Model did not return the expected JSON shape');
+    aiPassage = String(data.text).replace(/[""]/g, '').replace(/\s+/g, ' ').trim();
+    aiCoach = data.coachFeedback ? String(data.coachFeedback) : null;
+    aiLabel = data.focusDrillLabel ? String(data.focusDrillLabel) : null;
+    settings.mode = 'ai'; persistSettings();
+    $$('#modeSeg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'ai'));
+    startTest('ai');
+    renderCoachPanel();
+    toast('Adaptive drill ready ✦', 'good');
+  } catch (err) {
+    toast('AI coach error: ' + err.message, 'bad');
+  } finally {
+    btn.disabled = false; btn.innerHTML = old;
+  }
+}
+
+/* ---------------------------------------------------------------- AI modal */
+function updateKeyState() {
+  const has = !!settings.apiKey;
+  $('#aiKeyState').innerHTML = 'Key status: <b>' + (has ? 'set' : 'not set') + '</b>' + (has ? ' — the live AI coach is active.' : ' — the offline library is active.');
+  $('#aiStatus').innerHTML = has
+    ? 'Live coach ready on <b>' + escapeHtml(settings.model) + '</b>.'
+    : 'No API key set — using the built-in offline library.';
+}
+function openAiModal() {
+  $('#apiKeyInput').value = settings.apiKey || '';
+  $('#modelInput').value = settings.model || 'deepseek/deepseek-chat';
+  updateKeyState(); openOverlay('aiModal');
+}
+function saveAiSettings() {
+  settings.apiKey = $('#apiKeyInput').value.trim();
+  settings.model = ($('#modelInput').value.trim() || 'deepseek/deepseek-chat');
+  persistSettings(); updateKeyState(); renderCoachPanel(); closeOverlay('aiModal');
+  toast(settings.apiKey ? 'OpenRouter key saved locally' : 'Key cleared', 'good');
+}
+async function testConnection() {
+  const btn = $('#testKeyBtn'); const old = btn.textContent; btn.disabled = true; btn.textContent = 'Testing…';
+  const savedKey = settings.apiKey, savedModel = settings.model;
+  settings.apiKey = $('#apiKeyInput').value.trim() || settings.apiKey;
+  settings.model = $('#modelInput').value.trim() || settings.model;
+  try {
+    const out = await callOpenRouter([{ role: 'user', content: 'Reply with the single word: ready' }], { temperature: 0 });
+    toast('Connected — model replied "' + out.trim().slice(0, 20) + '"', 'good');
+  } catch (err) {
+    toast('Connection failed: ' + err.message, 'bad');
+    settings.apiKey = savedKey; settings.model = savedModel;
+  } finally { btn.disabled = false; btn.textContent = old; }
+}
+
+/* ---------------------------------------------------------------- paste modal */
+function openPaste() { $('#pasteArea').value = settings.customText || ''; openOverlay('pasteModal'); setTimeout(() => $('#pasteArea').focus(), 30); }
+function usePasted() {
+  const t = $('#pasteArea').value.trim();
+  if (!t) { toast('Paste some text first', 'bad'); return; }
+  settings.customText = t; persistSettings(); closeOverlay('pasteModal'); setMode('custom');
+  toast('Custom text loaded', 'good');
+}
+
+/* ================================================================
+   MODE / SETTINGS WIRING
+   ================================================================ */
+function setMode(mode) {
+  settings.mode = mode; persistSettings();
+  $$('#modeSeg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  if (mode === 'custom' && !settings.customText) { openPaste(); return; }
+  startTest(mode);
+}
+function setSound(p) {
+  settings.sound = p; persistSettings();
+  $('#soundSelect').value = p;
+  updateSoundQuick();
+  if (p !== 'off') { Sound.init(); Sound.key(true); }
+}
+function updateSoundQuick() { $('#soundQuickLabel').textContent = (SOUND_LABEL[settings.sound] || 'Off').split(' ')[0]; }
+function syncPacerLabels() {
+  $('#pacerVal').textContent = settings.pacerWpm + ' WPM';
+  $('#pacerMetaTarget').textContent = settings.pacerWpm + ' WPM';
+  $('#pacerRange').value = settings.pacerWpm;
+}
+function openDashboard() {
+  if (!history.length) {
+    buildHeatmapDom(); renderHeatmap();
+    $('#resMode').textContent = 'No sessions yet';
+    $('#resStats').innerHTML = statCard(0, 'net wpm') + statCard('—', 'accuracy') + statCard(settings.pacerWpm, 'ghost target');
+    $('#bigramList').innerHTML = '<p class="empty">Finish a test to fill this in.</p>';
+    $('#transList').innerHTML = '<p class="empty">Finish a test to fill this in.</p>';
+    $('#resCoach').innerHTML = autoCoach();
+    setTimeout(renderChart, 30); openOverlay('results'); return;
+  }
+  showResults(history[history.length - 1]);
+}
+function wireUI() {
+  $$('#modeSeg .seg-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+  $('#strictToggle').addEventListener('change', e => { settings.strict = e.target.checked; if (e.target.checked) { settings.flow = false; $('#flowToggle').checked = false; } persistSettings(); updateEngineBadge(); });
+  $('#flowToggle').addEventListener('change', e => { settings.flow = e.target.checked; if (e.target.checked) { settings.strict = false; $('#strictToggle').checked = false; } persistSettings(); updateEngineBadge(); });
+  $('#zenAutoToggle').addEventListener('change', e => { settings.zenAuto = e.target.checked; persistSettings(); });
+  $('#pacerToggle').addEventListener('change', e => { settings.pacerOn = e.target.checked; persistSettings(); updatePacer(); });
+  $('#pacerRange').addEventListener('input', e => { settings.pacerWpm = Number(e.target.value); syncPacerLabels(); persistSettings(); updatePacer(); });
+  $('#soundSelect').addEventListener('change', e => setSound(e.target.value));
+  $('#soundQuick').addEventListener('click', () => { const order = ['off', 'thocky', 'crisp', 'bubble']; setSound(order[(order.indexOf(settings.sound) + 1) % order.length]); });
+  $('#volRange').addEventListener('input', e => { const v = Number(e.target.value) / 100; Sound.setVolume(v); $('#volVal').textContent = e.target.value + '%'; persistSettings(); });
+  $('#errChime').addEventListener('change', e => { settings.errChime = e.target.checked; persistSettings(); });
+  $('#paceChime').addEventListener('change', e => { settings.paceChime = e.target.checked; persistSettings(); });
+
+  $('#genDrillBtn').addEventListener('click', generateDrill);
+  $('#aiSettingsBtn').addEventListener('click', openAiModal);
+  $('#aiBtn').addEventListener('click', openAiModal);
+  $('#paletteBtn').addEventListener('click', openPalette);
+  $('#dashBtn').addEventListener('click', openDashboard);
+  $('#zenBtn').addEventListener('click', () => setZen(!document.body.classList.contains('zen')));
+  $('#zenExitBtn').addEventListener('click', () => setZen(false));
+
+  $('#toggleKeyBtn').addEventListener('click', () => { const inp = $('#apiKeyInput'); const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; $('#toggleKeyBtn').textContent = show ? 'Hide' : 'Show'; });
+  $$('#aiModal [data-model]').forEach(b => b.addEventListener('click', () => { $('#modelInput').value = b.dataset.model; }));
+  $('#saveAiBtn').addEventListener('click', saveAiSettings);
+  $('#clearKeyBtn').addEventListener('click', () => { settings.apiKey = ''; $('#apiKeyInput').value = ''; persistSettings(); updateKeyState(); toast('Key removed', 'good'); });
+  $('#testKeyBtn').addEventListener('click', testConnection);
+
+  $('#pasteUseBtn').addEventListener('click', usePasted);
+  $('#exportBtn').addEventListener('click', exportJSON);
+  $('#resetBtn').addEventListener('click', () => { resetStats(); });
+  $('#nextBtn').addEventListener('click', () => { closeOverlay('results'); startTest(); });
+
+  // sound needs a user gesture to unlock audio on some browsers
+  document.addEventListener('pointerdown', () => Sound.init(), { once: true });
+}
+
+/* ================================================================
+   INIT
+   ================================================================ */
+function init() {
+  $('#strictToggle').checked = settings.strict;
+  $('#flowToggle').checked = settings.flow;
+  $('#zenAutoToggle').checked = settings.zenAuto;
+  $('#pacerToggle').checked = settings.pacerOn;
+  syncPacerLabels();
+  $('#soundSelect').value = settings.sound;
+  $('#volRange').value = Math.round(settings.volume * 100);
+  $('#volVal').textContent = Math.round(settings.volume * 100) + '%';
+  $('#errChime').checked = settings.errChime;
+  $('#paceChime').checked = settings.paceChime;
+  updateSoundQuick(); updateKeyState();
+  $$('#modeSeg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === settings.mode));
+  buildHeatmapDom();
+  wireUI();
+  renderCoachPanel();
+  startTest(settings.mode);
+  document.addEventListener('keydown', onKeyDown);
+  window.addEventListener('resize', () => setTimeout(renderChart, 30));
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+
+})();
+</script>
+</body>
+</html>
