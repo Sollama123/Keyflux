@@ -1,5 +1,5 @@
 // Keyflux — native macOS wrapper
-// A tiny WKWebView shell that hosts index.html in a real app window.
+// A tiny WKWebView shell that hosts app.html in a real app window.
 // It serves the app's assets from an in-process HTTP server bound to 127.0.0.1
 // so the page gets a normal, secure origin (localStorage + fetch + fonts all work).
 
@@ -50,8 +50,8 @@ final class LocalServer {
     }
 
     private func respond(_ conn: NWConnection, path: String) {
-        var rel = path == "/" ? "/index.html" : path
-        if rel.contains("..") { rel = "/index.html" }          // no path traversal
+        var rel = path == "/" ? "/app.html" : path
+        if rel.contains("..") { rel = "/app.html" }          // no path traversal
         let fileURL = root.appendingPathComponent(rel)
         let head: String, body: Data
         if let d = try? Data(contentsOf: fileURL) {
@@ -97,7 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     func applicationDidFinishLaunching(_ note: Notification) {
         NSApp.appearance = NSAppearance(named: .darkAqua)
 
-        guard let html = locateIndexHTML() else { log("could not find index.html"); NSApp.terminate(nil); return }
+        guard let html = locateAppHTML() else { log("could not find app.html"); NSApp.terminate(nil); return }
         let root = html.deletingLastPathComponent()
         log("root = \(root.path)")
 
@@ -149,19 +149,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
 
         buildMenu()
 
-        var comps = URLComponents(url: base.appendingPathComponent("index.html"), resolvingAgainstBaseURL: false)!
+        var comps = URLComponents(url: base.appendingPathComponent("app.html"), resolvingAgainstBaseURL: false)!
         comps.query = "app=1"
         webView.load(URLRequest(url: comps.url!))
         log("loading \(comps.url!.absoluteString)")
     }
 
-    func locateIndexHTML() -> URL? {
+    func locateAppHTML() -> URL? {
         if let p = ProcessInfo.processInfo.environment["KEYFLUX_HTML"] { return URL(fileURLWithPath: p) }
-        if let r = Bundle.main.resourceURL?.appendingPathComponent("index.html"),
+        if let r = Bundle.main.resourceURL?.appendingPathComponent("app.html"),
            FileManager.default.fileExists(atPath: r.path) { return r }
         let exeDir = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
-        for cand in [exeDir.appendingPathComponent("index.html"),
-                     exeDir.deletingLastPathComponent().appendingPathComponent("index.html")] {
+        for cand in [exeDir.appendingPathComponent("app.html"),
+                     exeDir.deletingLastPathComponent().appendingPathComponent("app.html")] {
             if FileManager.default.fileExists(atPath: cand.path) { return cand }
         }
         return nil

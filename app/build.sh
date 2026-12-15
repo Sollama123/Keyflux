@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build Keyflux.app — a native macOS wrapper for index.html.
+# Build Keyflux.app — a native macOS wrapper for app.html.
 # Requires only the Xcode Command Line Tools (swiftc, sips, iconutil).
 set -euo pipefail
 
@@ -19,7 +19,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Keyflux"
 cp "$HERE/Info.plist" "$APP/Contents/Info.plist"
-cp "$ROOT/index.html" "$APP/Contents/Resources/index.html"
+cp "$ROOT/app.html" "$APP/Contents/Resources/app.html"
 
 if [ -f "$HERE/AppIcon.png" ]; then
   echo "==> generating AppIcon.icns"

@@ -3,2442 +3,369 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Keyflux — Break the 100 WPM Barrier</title>
-<meta name="description" content="Keyflux is a minimalist, AI-powered typing trainer engineered to take intermediate typists (70+ WPM) past the 100 WPM barrier. OpenRouter AI coach, adaptive drills, QWERTY heatmap, bigram analytics, ghost pacer and synthesized mechanical key sounds." />
+<title>Keyflux — the AI-coached typing trainer that breaks the 100 WPM barrier</title>
+<meta name="description" content="Keyflux is a minimalist, AI-coached typing trainer for intermediate typists (70+ WPM) who want past 100 WPM. Adaptive AI drills, QWERTY heatmap, bigram analytics, a ghost pacer, synthesized key sounds — one self-contained HTML file, plus an optional native macOS app." />
 <meta name="theme-color" content="#0d0f12" />
+<meta property="og:title" content="Keyflux — break the 100 WPM barrier" />
+<meta property="og:description" content="A minimalist, AI-coached typing trainer. Adaptive drills from your own weak keys, bigram analytics, ghost pacer, BYOK OpenRouter coach, and a chat coach." />
+<meta property="og:type" content="website" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d0f12'/%3E%3Ctext x='32' y='44' font-family='monospace' font-size='36' font-weight='700' fill='%237c9cff' text-anchor='middle'%3EK%3C/text%3E%3C/svg%3E" />
 <style>
-/* ============================================================
-   Keyflux — design tokens
-   ============================================================ */
 :root{
-  --bg:#0d0f12;
-  --bg-2:#101319;
-  --panel:#161920;
-  --panel-2:#1b1f27;
-  --panel-3:#20252f;
-  --border:#262b36;
-  --border-soft:#1e232c;
-  --text:#e8ebf2;
-  --text-dim:#8b93a3;
-  --text-faint:#5b6474;
-  --accent:#7c9cff;
-  --accent-2:#a37bff;
-  --accent-soft:rgba(124,156,255,.14);
-  --good:#4ade80;
-  --bad:#f87171;
-  --warn:#fbbf24;
-  --mono:'JetBrains Mono','Fira Code',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --bg:#0d0f12; --bg-2:#101319; --panel:#161920; --panel-2:#1b1f27; --panel-3:#20252f;
+  --border:#262b36; --border-soft:#1e232c;
+  --text:#e8ebf2; --text-dim:#8b93a3; --text-faint:#5b6474;
+  --accent:#7c9cff; --accent-2:#a37bff; --accent-soft:rgba(124,156,255,.14);
+  --good:#4ade80; --bad:#f87171; --warn:#fbbf24;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
   --ui:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
-  --radius:16px;
-  --radius-sm:10px;
-  --shadow:0 24px 60px -20px rgba(0,0,0,.7);
+  --shadow:0 30px 80px -30px rgba(0,0,0,.75);
   --ease:cubic-bezier(.22,1,.36,1);
 }
 *{box-sizing:border-box}
-html,body{height:100%}
+html{scroll-behavior:smooth}
 body{
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:var(--ui);
-  font-size:14px;
-  -webkit-font-smoothing:antialiased;
-  text-rendering:optimizeLegibility;
-  overflow:hidden;
+  margin:0;background:var(--bg);color:var(--text);font-family:var(--ui);
+  font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
 }
 body::before{
-  content:"";
-  position:fixed;
-  inset:0;
-  pointer-events:none;
-  z-index:0;
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
   background:
-    radial-gradient(900px 500px at 18% -10%, rgba(124,156,255,.10), transparent 60%),
-    radial-gradient(800px 500px at 92% 0%, rgba(163,123,255,.10), transparent 55%),
-    radial-gradient(700px 600px at 50% 120%, rgba(124,156,255,.06), transparent 60%);
+    radial-gradient(900px 520px at 16% -8%, rgba(124,156,255,.13), transparent 60%),
+    radial-gradient(820px 520px at 92% -2%, rgba(163,123,255,.12), transparent 55%),
+    radial-gradient(700px 700px at 50% 120%, rgba(124,156,255,.06), transparent 60%);
 }
-::selection{background:var(--accent-soft);color:#fff}
-::-webkit-scrollbar{width:10px;height:10px}
-::-webkit-scrollbar-thumb{background:#242a35;border-radius:20px;border:3px solid transparent;background-clip:content-box}
-::-webkit-scrollbar-thumb:hover{background:#333b49;background-clip:content-box}
-::-webkit-scrollbar-track{background:transparent}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:0 24px}
 
-/* ============================================================
-   Buttons / controls
-   ============================================================ */
-.btn{
-  appearance:none;
-  font-family:var(--ui);
-  font-size:13px;
-  font-weight:500;
-  color:var(--text);
-  background:var(--panel-2);
-  border:1px solid var(--border);
-  border-radius:var(--radius-sm);
-  padding:8px 12px;
-  cursor:pointer;
-  display:inline-flex;
-  align-items:center;
-  gap:7px;
-  line-height:1;
-  transition:background .15s var(--ease),border-color .15s var(--ease),transform .1s var(--ease),color .15s;
-  white-space:nowrap;
-}
-.btn:hover{background:var(--panel-3);border-color:#333b49}
-.btn:active{transform:translateY(1px)}
-.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.btn.primary{
-  background:linear-gradient(135deg,var(--accent),var(--accent-2));
-  border-color:transparent;color:#0b0d11;font-weight:700;
-  box-shadow:0 8px 24px -10px rgba(124,156,255,.7);
-}
-.btn.primary:hover{filter:brightness(1.07)}
-.btn.ghost{background:transparent;border-color:transparent;color:var(--text-dim)}
-.btn.ghost:hover{color:var(--text);background:var(--panel-2)}
-.btn.sm{padding:6px 9px;font-size:12px}
-.btn.danger{color:var(--bad);border-color:rgba(248,113,113,.28)}
-.btn.danger:hover{background:rgba(248,113,113,.1)}
-.btn.block{width:100%;justify-content:center}
-.btn[disabled]{opacity:.4;cursor:not-allowed}
-
-.seg{display:inline-flex;background:var(--panel-2);border:1px solid var(--border);border-radius:12px;padding:3px;gap:2px}
-.seg-btn{
-  appearance:none;border:0;background:transparent;color:var(--text-dim);
-  font-family:var(--ui);font-size:12.5px;font-weight:500;padding:6px 12px;border-radius:9px;
-  cursor:pointer;transition:.15s var(--ease);white-space:nowrap;
-}
-.seg-btn:hover{color:var(--text)}
-.seg-btn.active{background:var(--panel-3);color:var(--text);box-shadow:inset 0 0 0 1px var(--border),0 2px 8px -4px rgba(0,0,0,.6)}
-
-input[type="text"],input[type="password"],input[type="number"],select,textarea{
-  font-family:var(--ui);font-size:13px;color:var(--text);background:var(--bg-2);
-  border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 11px;width:100%;
-  transition:border-color .15s,box-shadow .15s;outline:none;
-}
-input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-input::placeholder,textarea::placeholder{color:var(--text-faint)}
-.mono-input{font-family:var(--mono);font-size:12.5px;letter-spacing:.2px}
-
-label.row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--text-dim);cursor:pointer;user-select:none}
-label.row:hover{color:var(--text)}
-label.row .k{display:flex;flex-direction:column;gap:2px}
-label.row .k b{color:var(--text);font-weight:500;font-size:13px}
-label.row .k span{color:var(--text-faint);font-size:11.5px}
-
-.switch{position:relative;flex:0 0 auto;width:40px;height:23px}
-.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-.switch .track{position:absolute;inset:0;background:#252b36;border:1px solid var(--border);border-radius:20px;transition:.2s var(--ease)}
-.switch .knob{position:absolute;top:3px;left:3px;width:15px;height:15px;background:#78829a;border-radius:50%;transition:.2s var(--ease)}
-.switch input:checked ~ .track{background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent}
-.switch input:checked ~ .knob{left:20px;background:#0b0d11}
-.switch input:focus-visible ~ .track{box-shadow:0 0 0 3px var(--accent-soft)}
-
-input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:6px;background:#252b36;outline:none}
-input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));cursor:pointer;box-shadow:0 0 0 4px var(--accent-soft)}
-input[type="range"]::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:var(--accent);cursor:pointer}
-
-/* ============================================================
-   Topbar
-   ============================================================ */
-.topbar{
-  position:relative;z-index:5;height:58px;flex:0 0 58px;
-  display:flex;align-items:center;gap:14px;padding:0 16px;
+/* ---------- nav ---------- */
+header.nav{
+  position:sticky;top:0;z-index:20;
+  backdrop-filter:blur(16px) saturate(1.3);background:rgba(13,15,18,.72);
   border-bottom:1px solid var(--border-soft);
-  background:rgba(13,15,18,.72);backdrop-filter:blur(14px);
 }
-.brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.03em;font-size:15.5px}
+.nav .wrap{display:flex;align-items:center;gap:18px;height:64px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:16px;letter-spacing:-.02em}
 .brand .mark{
-  width:24px;height:24px;border-radius:7px;display:grid;place-items:center;
-  background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0b0d11;font-size:13px;font-weight:800;
-  box-shadow:0 6px 18px -8px rgba(124,156,255,.9);
+  width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-family:var(--mono);font-weight:700;color:#0b0d11;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 18px -6px rgba(124,156,255,.7);
 }
-.brand .accent{background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.spacer{flex:1}
-.kbd{
-  font-family:var(--mono);font-size:10.5px;color:var(--text-faint);
-  border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;padding:2px 6px;background:var(--panel-2);
+.brand .accent{background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.nav .links{display:flex;gap:22px;margin-left:14px;font-size:13.5px;color:var(--text-dim)}
+.nav .links a{color:var(--text-dim)}
+.nav .links a:hover{color:var(--text);text-decoration:none}
+.nav .grow{flex:1}
+.btn{
+  appearance:none;border:1px solid var(--border);background:var(--panel-2);color:var(--text);
+  font-family:inherit;font-size:13.5px;font-weight:600;padding:9px 16px;border-radius:11px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:8px;transition:.16s var(--ease);white-space:nowrap;
 }
-.dot-live{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 8px var(--good);animation:pulse 2.4s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.btn:hover{border-color:#333b49;background:var(--panel-3);transform:translateY(-1px);text-decoration:none}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent;color:#0b0d11;box-shadow:0 10px 26px -12px rgba(124,156,255,.9)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.lg{font-size:15px;padding:13px 24px;border-radius:13px}
+.btn.ghost{background:transparent}
 
-/* ============================================================
-   Layout
-   ============================================================ */
-.shell{position:relative;z-index:1;height:100vh;display:flex;flex-direction:column}
-.layout{
-  flex:1;min-height:0;display:grid;
-  grid-template-columns:256px minmax(0,1fr) 330px;
-  gap:14px;padding:14px;
+/* ---------- hero ---------- */
+.hero{padding:78px 0 40px;text-align:center}
+.pill{
+  display:inline-flex;align-items:center;gap:9px;font-size:12.5px;color:var(--text-dim);
+  background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:7px 15px;margin-bottom:26px;
 }
-.sidebar{
-  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
-  overflow-y:auto;padding:16px;
-  transition:opacity .45s var(--ease),transform .45s var(--ease),filter .45s var(--ease);
+.pill b{color:var(--accent)}
+.hero h1{
+  font-size:clamp(34px,6vw,62px);line-height:1.04;letter-spacing:-.035em;font-weight:800;margin:0 0 20px;
 }
-.sidebar::-webkit-scrollbar{width:8px}
-.panel-title{
-  font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--text-faint);
-  margin:0 0 10px;
-}
-.group{padding:14px 0;border-top:1px solid var(--border-soft)}
-.group:first-child{padding-top:0;border-top:0}
-.group h4{margin:0 0 12px;font-size:12.5px;font-weight:600;color:var(--text);letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
-.group h4 .ico{color:var(--accent);font-size:13px}
-.group .stack{display:flex;flex-direction:column;gap:11px}
-.hint{font-size:11.5px;color:var(--text-faint);line-height:1.5}
-.hint b{color:var(--text-dim);font-weight:600}
-.val-chip{font-family:var(--mono);font-size:11px;color:var(--text);background:var(--panel-3);border:1px solid var(--border);border-radius:7px;padding:2px 7px}
+.hero h1 .grad{background:linear-gradient(100deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lede{max-width:660px;margin:0 auto 30px;color:var(--text-dim);font-size:clamp(15px,1.7vw,18px);line-height:1.7}
+.cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.hero .meta{margin-top:22px;color:var(--text-faint);font-size:12.5px;display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.hero .meta span{display:inline-flex;align-items:center;gap:7px}
 
-/* ============================================================
-   Stage
-   ============================================================ */
-.stage{
-  position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;
-  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
-  padding:22px 26px 20px;overflow:hidden;
+/* ---------- app frame ---------- */
+.frame{
+  margin:52px auto 0;max-width:1000px;border:1px solid var(--border);border-radius:18px;overflow:hidden;
+  background:var(--panel);box-shadow:var(--shadow);
 }
-.statbar{display:flex;align-items:flex-end;gap:26px;row-gap:14px;flex-wrap:wrap;padding-bottom:16px}
-.stat .v{font-family:var(--mono);font-size:27px;font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.stat .v.accent{color:var(--accent)}
-.stat .v.good{color:var(--good)}
-.stat .l{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--text-faint);margin-top:7px}
-.stat.small .v{font-size:19px}
+.frame .bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border-soft);background:var(--bg-2)}
+.dot{width:11px;height:11px;border-radius:50%;background:#333b49}
+.dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+.frame .bar .t{margin-left:12px;font-family:var(--mono);font-size:12px;color:var(--text-faint)}
+.frame img{display:block;width:100%;height:auto}
 
-/* Ghost pacer */
-.pacer-block{margin:6px 0 4px}
-.pacer{
-  position:relative;height:6px;border-radius:8px;background:#1a1e26;overflow:visible;
-}
-.pacer .ghost{
-  position:absolute;top:0;left:0;height:100%;width:0;border-radius:8px;
-  background:repeating-linear-gradient(115deg,rgba(163,123,255,.5) 0 7px,transparent 7px 14px);
-  opacity:.85;
-}
-.pacer .fill{
-  position:absolute;top:-2px;left:0;height:10px;width:0;border-radius:8px;
-  background:linear-gradient(90deg,var(--accent),var(--accent-2));
-  box-shadow:0 0 16px -4px rgba(124,156,255,.9);
-  transition:width .12s linear;
-}
-.pacer-meta{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:11.5px;color:var(--text-faint)}
-.pacer-meta .delta{font-family:var(--mono);font-weight:600;font-size:12px}
-.delta.ahead{color:var(--good)}
-.delta.behind{color:var(--warn)}
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:56px 0}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px}
+.stat .v{font-size:30px;font-weight:800;letter-spacing:-.03em;background:linear-gradient(100deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat .l{color:var(--text-dim);font-size:12.5px;margin-top:4px}
 
-/* Typing surface */
-.type-wrap{
-  flex:1;min-height:0;display:flex;align-items:center;position:relative;
-  overflow:hidden;cursor:text;
-}
-.mask{position:absolute;inset:0;pointer-events:none;z-index:2}
-.mask::before,.mask::after{content:"";position:absolute;left:0;right:0;height:70px;pointer-events:none}
-.mask::before{top:0;background:linear-gradient(var(--panel),transparent)}
-.mask::after{bottom:0;background:linear-gradient(transparent,var(--panel))}
-#words{
-  position:relative;z-index:1;
-  font-family:var(--mono);font-size:30px;line-height:1.62;font-weight:500;
-  letter-spacing:.005em;max-width:100%;width:100%;
-  user-select:none;-webkit-user-select:none;
-  transition:opacity .3s;
-}
-.word{display:inline-block;white-space:nowrap;margin-right:.5em;padding-bottom:.08em}
-.char{position:relative;color:var(--text-faint);transition:color .06s linear}
-.char.correct{color:var(--text)}
-.char.wrong{color:var(--bad)}
-.char.wrong.extra{text-decoration:underline;text-decoration-color:rgba(248,113,113,.5);text-underline-offset:4px}
-.word.flagged .char{text-decoration-color:rgba(248,113,113,.45)}
-.word.flagged::after{content:"";position:absolute}
-#caret{
-  position:absolute;z-index:3;width:2.5px;border-radius:3px;
-  background:var(--accent);box-shadow:0 0 12px -2px var(--accent);
-  transition:left .085s var(--ease),top .085s var(--ease),height .15s var(--ease),opacity .2s;
-  pointer-events:none;
-}
-#caret.blink{animation:blink 1s steps(1) infinite}
-@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+/* ---------- sections ---------- */
+section{padding:60px 0}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.16em;color:var(--accent);font-weight:600;margin-bottom:12px}
+h2{font-size:clamp(26px,3.4vw,38px);letter-spacing:-.03em;font-weight:800;margin:0 0 14px;line-height:1.12}
+.sub{color:var(--text-dim);max-width:680px;margin:0 0 40px;font-size:15.5px}
 
-.type-footer{
-  display:flex;align-items:center;justify-content:space-between;gap:14px;
-  padding-top:14px;border-top:1px solid var(--border-soft);color:var(--text-faint);font-size:12px;
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{
+  background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:22px;
+  transition:.18s var(--ease);
 }
-.focus-label{
-  display:none;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--accent-2);
+.card:hover{border-color:#333b49;transform:translateY(-2px);background:var(--panel-2)}
+.card .ico{
+  width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:17px;
+  background:var(--panel-3);border:1px solid var(--border);color:var(--accent);margin-bottom:14px;
 }
-.focus-label.on{display:inline-flex}
-.focus-label .d{width:6px;height:6px;border-radius:50%;background:var(--accent-2);box-shadow:0 0 8px var(--accent-2)}
-.shake{animation:shake .26s var(--ease)}
-@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.card h3{margin:0 0 8px;font-size:15.5px;letter-spacing:-.015em;font-weight:700}
+.card p{margin:0;color:var(--text-dim);font-size:13.5px;line-height:1.62}
 
-/* ============================================================
-   Right sidebar — coach
-   ============================================================ */
-.coach-card{
-  background:linear-gradient(160deg,rgba(163,123,255,.09),rgba(124,156,255,.05));
-  border:1px solid #2b3242;border-radius:14px;padding:14px;margin-bottom:14px;
-}
-.coach-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.coach-head .ai{font-size:13px;background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
-.coach-head .t{font-size:12.5px;font-weight:600}
-.coach-head .grow{flex:1}
-.badge{
-  font-size:10.5px;font-weight:600;letter-spacing:.02em;padding:3px 8px;border-radius:20px;
-  background:var(--accent-soft);color:var(--accent);border:1px solid rgba(124,156,255,.3);
-}
-.badge.violet{background:rgba(163,123,255,.14);color:var(--accent-2);border-color:rgba(163,123,255,.3)}
-.badge.muted{background:var(--panel-3);color:var(--text-dim);border-color:var(--border)}
-#coachText{font-size:12.8px;line-height:1.6;color:var(--text-dim)}
-#coachText b{color:var(--text)}
-.weaklist{display:flex;flex-direction:column;gap:7px}
-.weakrow{display:flex;align-items:center;gap:10px;font-size:12.5px}
-.weakrow .kk{font-family:var(--mono);font-weight:600;color:var(--text);min-width:38px}
-.weakrow .bar{flex:1;height:6px;border-radius:6px;background:#1a1e26;overflow:hidden}
-.weakrow .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
-.weakrow .ms{font-family:var(--mono);font-size:11px;color:var(--text-faint);min-width:52px;text-align:right}
-.empty{font-size:12px;color:var(--text-faint);font-style:italic}
+/* ---------- feature rows ---------- */
+.row{display:grid;grid-template-columns:1.05fr 1fr;gap:44px;align-items:center;margin:22px 0 10px}
+.row.rev .txt{order:2}
+.row .txt h3{font-size:22px;letter-spacing:-.02em;margin:0 0 12px}
+.row .txt p{color:var(--text-dim);margin:0 0 14px}
+.row .txt ul{margin:0;padding-left:20px;color:var(--text-dim);font-size:13.8px;line-height:1.85}
+.row .txt ul b{color:var(--text);font-weight:600}
+.shot{border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--panel);box-shadow:var(--shadow)}
+.shot img{display:block;width:100%;height:auto}
 
-/* ============================================================
-   Overlays / modals
-   ============================================================ */
-.overlay{
-  position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;
-  background:rgba(6,8,11,.6);backdrop-filter:blur(9px);
-  opacity:0;pointer-events:none;transition:opacity .22s var(--ease);
-}
-.overlay.open{opacity:1;pointer-events:auto}
-.modal{
-  width:100%;max-width:560px;max-height:88vh;overflow-y:auto;
-  background:rgba(22,25,32,.88);border:1px solid var(--border);border-radius:20px;
-  backdrop-filter:blur(24px) saturate(1.3);box-shadow:var(--shadow);
-  padding:22px;transform:translateY(10px) scale(.985);transition:transform .24s var(--ease);
-}
-.overlay.open .modal{transform:none}
-.modal.wide{max-width:1040px}
-.modal-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
-.modal-head h3{margin:0;font-size:16px;font-weight:700;letter-spacing:-.02em}
-.modal-head .grow{flex:1}
-.modal-sub{color:var(--text-dim);font-size:12.5px;line-height:1.6;margin:6px 0 18px}
-.field{margin-bottom:15px}
-.field label{display:block;font-size:12px;font-weight:600;color:var(--text-dim);margin-bottom:7px}
-.field .inline{display:flex;gap:9px}
-.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
-.close-x{
-  appearance:none;border:1px solid var(--border);background:var(--panel-2);color:var(--text-dim);
-  width:30px;height:30px;border-radius:9px;cursor:pointer;font-size:15px;line-height:1;display:grid;place-items:center;transition:.15s
-}
-.close-x:hover{color:var(--text);background:var(--panel-3)}
-.note{
-  font-size:11.5px;color:var(--text-faint);background:var(--bg-2);border:1px solid var(--border-soft);
-  border-radius:10px;padding:11px 12px;line-height:1.55;
-}
-.note a{color:var(--accent);text-decoration:none}
-.note a:hover{text-decoration:underline}
+/* ---------- table ---------- */
+table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--border-soft)}
+th{background:var(--bg-2);color:var(--text-dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+tr:last-child td{border-bottom:0}
+td b{color:var(--text)}
+.mono{font-family:var(--mono);font-size:12.5px}
+.kbd{font-family:var(--mono);font-size:11.5px;background:var(--panel-3);border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;padding:2px 7px;color:var(--text)}
 
-/* Command palette */
-#palette{place-items:start center;padding-top:13vh}
-#palette .modal{max-width:620px;padding:0;overflow:hidden}
-.pal-input{
-  width:100%;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);
-  font-family:var(--ui);font-size:16px;padding:18px 20px;outline:none;border-radius:0;
+/* ---------- BYOK ---------- */
+.byok{
+  border:1px solid rgba(163,123,255,.28);background:linear-gradient(180deg,rgba(163,123,255,.08),rgba(163,123,255,.02));
+  border-radius:18px;padding:28px;
 }
-.pal-input::placeholder{color:var(--text-faint)}
-.pal-list{max-height:52vh;overflow-y:auto;padding:8px}
-.pal-item{
-  display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;cursor:pointer;
-  transition:background .1s;
-}
-.pal-item .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--panel-3);font-size:13px;flex:0 0 auto}
-.pal-item .tx{flex:1;min-width:0}
-.pal-item .tx b{display:block;font-size:13px;font-weight:500;color:var(--text)}
-.pal-item .tx span{font-size:11.5px;color:var(--text-faint)}
-.pal-item.sel{background:var(--accent-soft)}
-.pal-item.sel .ic{background:rgba(124,156,255,.2)}
-.pal-empty{padding:26px;text-align:center;color:var(--text-faint);font-size:13px}
-.pal-foot{padding:9px 16px;border-top:1px solid var(--border-soft);display:flex;gap:16px;font-size:11px;color:var(--text-faint)}
+.byok code{font-family:var(--mono);font-size:12.5px;background:var(--bg-2);border:1px solid var(--border-soft);border-radius:6px;padding:2px 7px;color:var(--accent)}
+.note{color:var(--text-faint);font-size:12.5px;margin-top:12px}
 
-/* ============================================================
-   Results dashboard
-   ============================================================ */
-#results .modal{max-width:1100px;background:rgba(18,21,27,.94)}
-.res-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
-.res-top h3{margin:0;font-size:18px;letter-spacing:-.02em}
-.res-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:18px}
-.res-stat{background:var(--panel-2);border:1px solid var(--border);border-radius:12px;padding:13px 14px}
-.res-stat .v{font-family:var(--mono);font-size:26px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.res-stat .v.good{color:var(--good)}
-.res-stat .v.accent{color:var(--accent)}
-.res-stat .l{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-faint);margin-top:6px}
-.res-cols{display:grid;grid-template-columns:1.25fr .85fr;gap:16px}
-.card{background:var(--panel-2);border:1px solid var(--border);border-radius:14px;padding:16px}
-.card h4{margin:0 0 14px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:8px}
-.card h4 .sub{color:var(--text-faint);font-weight:400;font-size:11.5px}
+/* ---------- cta band ---------- */
+.band{
+  text-align:center;background:var(--panel);border:1px solid var(--border);border-radius:22px;
+  padding:52px 28px;box-shadow:var(--shadow);
+}
+.band h2{margin-bottom:12px}
+.band .cta{margin-top:26px}
 
-/* Keyboard heatmap */
-.kbdmap{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
-.krow{display:flex;gap:6px}
-.key{
-  position:relative;height:40px;min-width:40px;border-radius:9px;border:1px solid var(--border);
-  background:var(--panel-3);display:grid;place-items:center;
-  font-family:var(--mono);font-size:12px;color:var(--text-dim);cursor:default;transition:transform .1s,border-color .15s;
-}
-.key:hover{transform:translateY(-2px);border-color:var(--accent);z-index:2}
-.key .cap{opacity:.9}
-.key.wide-1-5{min-width:58px}
-.key.wide-2{min-width:78px}
-.key.wide-1-75{min-width:68px}
-.key.wide-space{min-width:250px}
-.key .fn{position:absolute;top:3px;right:5px;font-size:8px;color:var(--text-faint);opacity:.7}
-.key.nodata{opacity:.45}
-.legend{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:11px;color:var(--text-faint)}
-.legend .grad{flex:1;max-width:180px;height:8px;border-radius:6px;background:linear-gradient(90deg,#4ade80,#fbbf24,#f87171)}
-#tip{
-  position:fixed;z-index:99;pointer-events:none;background:rgba(10,12,16,.95);border:1px solid var(--border);
-  border-radius:9px;padding:8px 10px;font-size:11.5px;line-height:1.5;color:var(--text);
-  box-shadow:var(--shadow);opacity:0;transition:opacity .12s;white-space:nowrap;
-}
-#tip b{font-family:var(--mono)}
-#tip .tk{color:var(--accent);font-weight:700}
-#tip .er{color:var(--bad)}
+/* ---------- footer ---------- */
+footer{border-top:1px solid var(--border-soft);margin-top:40px;padding:34px 0 54px;color:var(--text-faint);font-size:13px}
+footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+footer .grow{flex:1}
+footer a{color:var(--text-dim)}
 
-/* Lists */
-.tlist{display:flex;flex-direction:column;gap:6px}
-.trow{display:flex;align-items:center;gap:10px;font-size:12.5px;padding:7px 10px;border-radius:9px;background:var(--bg-2);border:1px solid var(--border-soft)}
-.trow .kk{font-family:var(--mono);font-weight:600;color:var(--text);min-width:46px}
-.trow .nm{color:var(--text-faint);font-size:11px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.trow .ms{font-family:var(--mono);color:var(--accent);font-size:11.5px}
-.trow .grow{flex:1}
-canvas{width:100%;display:block;border-radius:10px}
-
-/* Zen mode */
-body.zen .sidebar{opacity:0;filter:blur(6px);transform:translateY(-6px);pointer-events:none}
-body.zen .layout{grid-template-columns:0 minmax(0,1fr) 0;gap:0}
-body.zen .stage{border-color:transparent;background:transparent;box-shadow:none}
-body.zen .topbar{opacity:.25;transition:opacity .4s var(--ease)}
-body.zen .topbar:hover{opacity:1}
-#zenPill{
-  position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);
-  background:rgba(22,25,32,.9);border:1px solid var(--border);backdrop-filter:blur(14px);
-  border-radius:30px;padding:8px 16px;font-size:12px;color:var(--text-dim);z-index:40;
-  opacity:0;pointer-events:none;transition:.4s var(--ease);display:flex;align-items:center;gap:9px;
+@media (max-width:900px){
+  .grid{grid-template-columns:1fr 1fr}
+  .stats{grid-template-columns:1fr 1fr}
+  .row{grid-template-columns:1fr;gap:24px}
+  .row.rev .txt{order:0}
+  .nav .links{display:none}
 }
-body.zen #zenPill{opacity:1;pointer-events:auto;transform:translateX(-50%)}
-body.reveal .sidebar{opacity:1;filter:none;transform:none;pointer-events:auto}
-body.reveal .layout{grid-template-columns:256px minmax(0,1fr) 330px;gap:14px}
-
-.toast{
-  position:fixed;bottom:22px;right:22px;z-index:120;
-  background:rgba(22,25,32,.95);border:1px solid var(--border);border-left:3px solid var(--accent);
-  border-radius:12px;padding:12px 16px;font-size:13px;box-shadow:var(--shadow);
-  transform:translateY(14px);opacity:0;transition:.3s var(--ease);max-width:340px;
+@media (max-width:620px){
+  .grid{grid-template-columns:1fr}
+  .hero{padding:52px 0 24px}
 }
-.toast.show{transform:none;opacity:1}
-.toast.bad{border-left-color:var(--bad)}
-.toast.good{border-left-color:var(--good)}
-
-.spin{width:13px;height:13px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
-@keyframes spin{to{transform:rotate(360deg)}}
-
-/* ============================================================
-   Native macOS wrapper (?app=1) — reserve a strip at the top for
-   the traffic lights and set the topbar alignment.
-   ============================================================ */
-html.app-mode .topbar{height:86px;flex:0 0 86px;padding-top:30px}
-html.app-mode .layout{padding-top:14px}
-
-@media (max-width:1440px){
-  .layout{grid-template-columns:236px minmax(0,1fr) 300px}
-}
-@media (max-width:1180px){
-  .layout{grid-template-columns:236px minmax(0,1fr)}
-  .sidebar.right{display:none}
-}
-@media (max-width:860px){
-  .layout{grid-template-columns:1fr}
-  .sidebar.left{display:none}
-  #words{font-size:24px}
-}
-
-/* ============================================================
-   Practice Lab + Improvement Roadmap
-   ============================================================ */
-#labModal .modal{max-width:940px}
-.lab-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.lab-card{
-  background:var(--panel-2);border:1px solid var(--border);border-radius:14px;padding:15px;
-  display:flex;flex-direction:column;gap:10px;transition:border-color .15s,transform .12s,background .15s;
-}
-.lab-card:hover{border-color:#333b49;transform:translateY(-1px)}
-.lab-card.na{opacity:.5}
-.lab-card .lab-head{display:flex;align-items:center;gap:9px;font-size:13.5px}
-.lab-card .lab-head .ico{
-  width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto;
-  background:var(--panel-3);color:var(--accent);font-size:13px;border:1px solid var(--border)
-}
-.lab-card .lab-head b{font-weight:600;letter-spacing:-.01em}
-.lab-card .lab-head .badge{margin-left:auto}
-.lab-card .why{margin:0;font-size:11.8px;color:var(--text-faint);line-height:1.55;flex:1}
-.lab-card .btn{align-self:flex-start}
-
-.rec-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
-.rec-pill{
-  display:inline-flex;align-items:center;gap:7px;font-size:11.5px;color:var(--text);
-  background:var(--panel-2);border:1px solid var(--border);border-radius:999px;padding:6px 11px;cursor:pointer;transition:.15s
-}
-.rec-pill:hover{border-color:#3a4356;background:var(--panel-3)}
-.rec-pill .ico{color:var(--accent);font-size:12px}
-
-#roadmapModal .modal{max-width:920px}
-.rm-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
-.rm-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:10px;margin:14px 0 8px}
-.rm-timeline{margin-top:10px}
-.rm-step{position:relative;display:flex;gap:14px;padding:14px 0;border-bottom:1px dashed var(--border-soft)}
-.rm-step:last-child{border-bottom:0}
-.rm-num{
-  flex:0 0 auto;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
-  font-family:var(--mono);font-size:12.5px;font-weight:600;color:#0b0d11;
-  background:linear-gradient(135deg,var(--accent),var(--accent-2))
-}
-.rm-body{flex:1;min-width:0}
-.rm-body h5{margin:0 0 4px;font-size:13.5px;font-weight:600;letter-spacing:-.01em}
-.rm-body .rm-why{margin:0 0 9px;font-size:12px;color:var(--text-dim);line-height:1.6}
-.rm-chips{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
-.chip{
-  font-size:11px;color:var(--text-dim);background:var(--panel-2);border:1px solid var(--border);
-  border-radius:999px;padding:4px 10px
-}
-.chip.acc{color:var(--accent);border-color:rgba(124,156,255,.3);background:var(--accent-soft)}
-.chip .k{color:var(--text-faint)}
-.rm-phase{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--text-faint)}
-
-.ai-plan{margin-top:16px;border:1px solid rgba(163,123,255,.28);background:rgba(163,123,255,.07);border-radius:14px;padding:16px}
-.ai-plan h5{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:8px}
-.ai-plan p{margin:0 0 10px;font-size:12.5px;color:var(--text-dim);line-height:1.65}
-.ai-list{margin:0;padding-left:18px;font-size:12.5px;color:var(--text-dim);line-height:1.7}
-.ai-plan .ai-sub{margin:12px 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-faint)}
-@media (max-width:720px){ .lab-grid{grid-template-columns:1fr} }
 </style>
 </head>
 <body>
-<div class="shell">
-  <header class="topbar">
-    <div class="brand"><span class="mark">K</span>Key<span class="accent">flux</span></div>
-    <div class="seg" id="modeSeg">
-      <button class="seg-btn" data-mode="ai">AI Drill</button>
-      <button class="seg-btn active" data-mode="quotes">Quotes</button>
-      <button class="seg-btn" data-mode="code">Code</button>
-      <button class="seg-btn" data-mode="custom">Custom</button>
-    </div>
-    <div class="spacer"></div>
-    <button class="btn ghost" id="zenBtn" title="Zen Focus — auto-hides the sidebars while you type">◐ Zen</button>
-    <button class="btn ghost" id="soundQuick" title="Sound profile">♪ <span id="soundQuickLabel">Off</span></button>
-    <button class="btn ghost" id="labBtn" title="Practice Lab — drills built from your weak keys">▲ Practice</button>
-    <button class="btn ghost" id="dashBtn" title="Analytics dashboard">▤ Dashboard</button>
-    <button class="btn ghost" id="aiBtn" title="AI coach settings">✦ AI</button>
-    <button class="btn ghost" id="paletteBtn" title="Command palette">⌘K</button>
-  </header>
 
-  <div class="layout">
-    <!-- ============ LEFT: settings ============ -->
-    <aside class="sidebar left" id="leftBar">
-      <p class="panel-title">Test Setup</p>
-
-      <div class="group">
-        <h4><span class="ico">◧</span> Typing Rules</h4>
-        <div class="stack">
-          <label class="row">
-            <span class="k"><b>Strict Real-World Mode</b><span>Fix typos with Backspace before advancing</span></span>
-            <span class="switch"><input type="checkbox" id="strictToggle" checked><span class="track"></span><span class="knob"></span></span>
-          </label>
-          <label class="row">
-            <span class="k"><b>Flow Mode</b><span>Typos never block progress</span></span>
-            <span class="switch"><input type="checkbox" id="flowToggle"><span class="track"></span><span class="knob"></span></span>
-          </label>
-          <label class="row">
-            <span class="k"><b>Auto Zen Focus</b><span>Fade sidebars the moment you type</span></span>
-            <span class="switch"><input type="checkbox" id="zenAutoToggle" checked><span class="track"></span><span class="knob"></span></span>
-          </label>
-          <p class="hint">Tip: <b>Option+Delete</b> / <b>Ctrl+Backspace</b> deletes a whole word.</p>
-        </div>
-      </div>
-
-      <div class="group">
-        <h4><span class="ico">▷</span> Ghost Pacer</h4>
-        <div class="stack">
-          <label class="row">
-            <span class="k"><b>Race a ghost</b><span>Configurable target speed</span></span>
-            <span class="switch"><input type="checkbox" id="pacerToggle" checked><span class="track"></span><span class="knob"></span></span>
-          </label>
-          <div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px">
-              <span class="hint">Target speed</span>
-              <span class="val-chip" id="pacerVal">100 WPM</span>
-            </div>
-            <input type="range" id="pacerRange" min="80" max="140" step="5" value="100" />
-          </div>
-        </div>
-      </div>
-
-      <div class="group">
-        <h4><span class="ico">♪</span> Sound Engine</h4>
-        <div class="stack">
-          <div>
-            <label for="soundSelect" style="display:block;font-size:12px;font-weight:600;color:var(--text-dim);margin-bottom:7px">Key profile</label>
-            <select id="soundSelect">
-              <option value="off">Off</option>
-              <option value="thocky">Thocky Mechanical</option>
-              <option value="crisp">Crisp Tactile</option>
-              <option value="bubble">Soft Bubble</option>
-            </select>
-          </div>
-          <div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px">
-              <span class="hint">Volume</span><span class="val-chip" id="volVal">55%</span>
-            </div>
-            <input type="range" id="volRange" min="0" max="100" step="1" value="55" />
-          </div>
-          <label class="row"><span class="k"><b>Error chime</b><span>Subtle low buzz on a miss</span></span>
-            <span class="switch"><input type="checkbox" id="errChime" checked><span class="track"></span><span class="knob"></span></span></label>
-          <label class="row"><span class="k"><b>Pace chime</b><span>Soft tick when you fall behind the ghost</span></span>
-            <span class="switch"><input type="checkbox" id="paceChime"><span class="track"></span><span class="knob"></span></span></label>
-        </div>
-      </div>
-
-      <div class="group">
-        <h4><span class="ico">✦</span> AI Coach</h4>
-        <div class="stack">
-          <button class="btn primary block" id="genDrillBtn">✦ Generate Adaptive Drill</button>
-          <button class="btn block" id="aiAnalyzeBtn">✦ Analyse my typing</button>
-          <button class="btn block" id="aiSettingsBtn">Manage API key</button>
-          <p class="hint" id="aiStatus">No API key set — using the built-in offline library.</p>
-        </div>
-      </div>
-
-      <div class="group">
-        <h4><span class="ico">▲</span> Practice Lab</h4>
-        <div class="stack">
-          <p class="hint">Drills generated from the keys and bigrams you are slowest on.</p>
-          <div class="rec-row" id="recDrills"></div>
-          <button class="btn primary block" id="openLabBtn">Open Practice Lab</button>
-          <button class="btn block" id="openRoadmapBtn">Improvement Roadmap</button>
-        </div>
-      </div>
-
-      <div class="group">
-        <h4><span class="ico">⌨</span> Shortcuts</h4>
-        <div class="stack hint" style="gap:8px">
-          <div style="display:flex;justify-content:space-between"><span>Restart test</span><span><span class="kbd">Tab</span> <span class="kbd">Enter</span> / <span class="kbd">Esc</span></span></div>
-          <div style="display:flex;justify-content:space-between"><span>Command palette</span><span><span class="kbd">⌘/Ctrl</span> <span class="kbd">K</span></span></div>
-          <div style="display:flex;justify-content:space-between"><span>Zen focus</span><span><span class="kbd">Alt</span> <span class="kbd">Z</span></span></div>
-          <div style="display:flex;justify-content:space-between"><span>Delete word</span><span><span class="kbd">⌥</span>/<span class="kbd">Ctrl</span> <span class="kbd">⌫</span></span></div>
-        </div>
-      </div>
-    </aside>
-
-    <!-- ============ CENTER: stage ============ -->
-    <main class="stage" id="stage">
-      <div class="statbar">
-        <div class="stat"><div class="v accent" id="statWpm">0</div><div class="l">wpm</div></div>
-        <div class="stat"><div class="v good" id="statAcc">100%</div><div class="l">accuracy</div></div>
-        <div class="stat small"><div class="v" id="statRaw">0</div><div class="l">raw wpm</div></div>
-        <div class="stat small"><div class="v" id="statCons">—</div><div class="l">consistency</div></div>
-        <div class="stat small"><div class="v" id="statTime">0.0</div><div class="l">seconds</div></div>
-        <div class="stat small"><div class="v" id="statWords">0/0</div><div class="l">words</div></div>
-      </div>
-
-      <div class="pacer-block">
-        <div class="pacer" id="pacer">
-          <div class="ghost" id="pacerGhost"></div>
-          <div class="fill" id="pacerFill"></div>
-        </div>
-        <div class="pacer-meta">
-          <span>Ghost pacer · <span id="pacerMetaTarget">100 WPM</span></span>
-          <span class="delta" id="pacerDelta">—</span>
-        </div>
-      </div>
-
-      <div class="type-wrap" id="typeWrap">
-        <div class="mask"></div>
-        <div id="words" aria-live="polite"></div>
-        <div id="caret" class="blink"></div>
-      </div>
-
-      <div class="type-footer">
-        <span class="focus-label" id="focusLabel"><span class="d"></span><span id="focusLabelText"></span></span>
-        <span id="footerHint">Start typing to begin — <span class="kbd">Tab</span> <span class="kbd">Enter</span> to restart</span>
-        <span id="engineMode" class="badge muted">Strict</span>
-      </div>
-    </main>
-
-    <!-- ============ RIGHT: coach ============ -->
-    <aside class="sidebar right" id="rightBar">
-      <p class="panel-title">AI Coach</p>
-      <div class="coach-card">
-        <div class="coach-head">
-          <span class="ai">✦</span><span class="t">Adaptive Insight</span><span class="grow"></span>
-          <span class="badge violet" id="coachSource">Offline</span>
-        </div>
-        <div id="coachText">Run a few tests and your coach will read your timing data here. With an OpenRouter key set, it writes a personal paragraph packed with your exact weak bigrams.</div>
-      </div>
-
-      <div class="group">
-        <h4><span class="ico">◔</span> Slowest Bigrams</h4>
-        <div class="weaklist" id="weakBigrams"><p class="empty">No data yet — finish a test.</p></div>
-      </div>
-
-      <div class="group">
-        <h4><span class="ico">✕</span> Missed Characters</h4>
-        <div class="weaklist" id="weakKeys"><p class="empty">No data yet.</p></div>
-      </div>
-
-      <div class="group">
-        <h4><span class="ico">◷</span> Last Session</h4>
-        <div class="weaklist" id="lastSession"><p class="empty">Nothing recorded yet.</p></div>
-      </div>
-    </aside>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="mark">K</span>Key<span class="accent">flux</span></a>
+    <nav class="links">
+      <a href="#features">Features</a>
+      <a href="#lab">Practice Lab</a>
+      <a href="#ai">AI Coach</a>
+      <a href="#shortcuts">Shortcuts</a>
+      <a href="#run">Run it</a>
+    </nav>
+    <span class="grow"></span>
+    <a class="btn ghost" href="https://github.com/Sollama123/Keyflux" target="_blank" rel="noopener">★ GitHub</a>
+    <a class="btn primary" href="app.html">Launch app →</a>
   </div>
-</div>
+</header>
 
-<!-- ============ ZEN PILL ============ -->
-<div id="zenPill">◐ Zen Focus · move the mouse to an edge to reveal panels
-  <button class="btn sm ghost" id="zenExitBtn" style="color:var(--accent)">Exit</button>
-</div>
+<main id="top">
 
-<!-- ============ AI SETTINGS MODAL ============ -->
-<div class="overlay" id="aiModal">
-  <div class="modal" role="dialog" aria-modal="true">
-    <div class="modal-head">
-      <h3>OpenRouter — Live AI Coach</h3><span class="grow"></span>
-      <button class="close-x" data-close="aiModal">✕</button>
+  <!-- ================= HERO ================= -->
+  <div class="wrap hero">
+    <div class="pill">✦ AI-coached · single-file · bring-your-own-key · <b>macOS app included</b></div>
+    <h1>Break the <span class="grad">100&nbsp;WPM</span> barrier.</h1>
+    <p class="lede">
+      Keyflux is a minimalist typing trainer built for people who already type well and want to get
+      <em>fast</em>. It watches every keystroke, finds the exact keys and bigrams that cost you milliseconds,
+      and turns them into drills an AI coach tells you to run.
+    </p>
+    <div class="cta">
+      <a class="btn primary lg" href="app.html">Launch Keyflux →</a>
+      <a class="btn lg" href="https://github.com/Sollama123/Keyflux" target="_blank" rel="noopener">View source</a>
     </div>
-    <p class="modal-sub">Bring your own key. Everything is stored <b>only in your browser's localStorage</b> and sent straight to OpenRouter — there is no Keyflux server.</p>
-    <div class="field">
-      <label for="apiKeyInput">API key</label>
-      <div class="inline">
-        <input type="password" id="apiKeyInput" class="mono-input" placeholder="sk-or-v1-..." autocomplete="off" spellcheck="false" />
-        <button class="btn" id="toggleKeyBtn" style="flex:0 0 auto">Show</button>
-      </div>
+    <div class="meta">
+      <span>▤ One self-contained HTML file</span>
+      <span>✦ OpenRouter BYOK coach</span>
+      <span>◐ Offline-first</span>
+      <span>⌨ Native macOS app</span>
     </div>
-    <div class="field">
-      <label for="modelInput">Model</label>
-      <input type="text" id="modelInput" class="mono-input" placeholder="deepseek/deepseek-chat" spellcheck="false" />
-      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px">
-        <button class="btn sm" data-model="deepseek/deepseek-chat">deepseek/deepseek-chat</button>
-        <button class="btn sm" data-model="deepseek/deepseek-chat-v3-0324">deepseek-v3-0324</button>
-        <button class="btn sm" data-model="openai/gpt-4o-mini">gpt-4o-mini</button>
-        <button class="btn sm" data-model="anthropic/claude-3.5-haiku">claude-3.5-haiku</button>
-        <button class="btn sm" data-model="google/gemini-flash-1.5">gemini-flash-1.5</button>
-      </div>
-    </div>
-    <div class="note" id="aiKeyState">Key status: <b>not set</b> — offline library is active.</div>
-    <div class="modal-actions">
-      <button class="btn danger" id="clearKeyBtn">Clear key</button>
-      <button class="btn" id="testKeyBtn">Test connection</button>
-      <button class="btn primary" id="saveAiBtn">Save</button>
+
+    <div class="frame">
+      <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="t">keyflux — Strict Real-World Mode · ghost pacer 100 WPM</span></div>
+      <img src="docs/hero.png" alt="Keyflux typing trainer mid-test" loading="eager" />
     </div>
   </div>
-</div>
 
-<!-- ============ CUSTOM PASTE MODAL ============ -->
-<div class="overlay" id="pasteModal">
-  <div class="modal" role="dialog" aria-modal="true">
-    <div class="modal-head">
-      <h3>Custom Practice Text</h3><span class="grow"></span>
-      <button class="close-x" data-close="pasteModal">✕</button>
-    </div>
-    <p class="modal-sub">Paste any text you like — a paragraph from a book, documentation, or a tricky passage. Line breaks become word boundaries.</p>
-    <div class="field">
-      <textarea id="pasteArea" rows="7" placeholder="Paste your text here..." spellcheck="false"></textarea>
-    </div>
-    <div class="modal-actions">
-      <button class="btn" data-close="pasteModal">Cancel</button>
-      <button class="btn primary" id="pasteUseBtn">Start with this text</button>
+  <!-- ================= STATS ================= -->
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><div class="v">0 deps</div><div class="l">One HTML file — no build step, no server</div></div>
+      <div class="stat"><div class="v">8 drills</div><div class="l">Generated from your own telemetry</div></div>
+      <div class="stat"><div class="v">4 sfx</div><div class="l">Synthesized key sounds, zero audio files</div></div>
+      <div class="stat"><div class="v">BYOK</div><div class="l">Your key, your browser, your model</div></div>
     </div>
   </div>
-</div>
 
-<!-- ============ COMMAND PALETTE ============ -->
-<div class="overlay" id="palette">
-  <div class="modal" role="dialog" aria-modal="true">
-    <input type="text" id="paletteInput" class="pal-input" placeholder="Type a command… (e.g. adaptive, sound, theme, reset)" autocomplete="off" spellcheck="false" />
-    <div class="pal-list" id="paletteList"></div>
-    <div class="pal-foot"><span><span class="kbd">↑</span><span class="kbd">↓</span> navigate</span><span><span class="kbd">↵</span> run</span><span><span class="kbd">Esc</span> close</span></div>
-  </div>
-</div>
+  <!-- ================= FEATURES ================= -->
+  <section id="features" class="wrap">
+    <div class="eyebrow">Everything in the box</div>
+    <h2>A complete speed lab, not a typing test.</h2>
+    <p class="sub">Most typing sites just score you. Keyflux measures <em>how</em> you type — per-key latency, bigram cost, finger transitions — then coaches you on what to fix next.</p>
 
-<!-- ============ RESULTS DASHBOARD ============ -->
-<div class="overlay" id="results">
-  <div class="modal wide" role="dialog" aria-modal="true">
-    <div class="res-top">
-      <h3>Session Report</h3>
-      <span class="badge" id="resMode">Quotes</span>
-      <span class="grow"></span>
-      <button class="btn" id="exportBtn">⤓ Export JSON</button>
-      <button class="btn danger" id="resetBtn">Reset stats</button>
-      <button class="btn primary" id="nextBtn">Next test</button>
-      <button class="close-x" data-close="results">✕</button>
+    <div class="grid">
+      <div class="card"><div class="ico">◧</div><h3>Strict Real-World Mode</h3><p>Backspace to fix mistakes like a real editor (⌥/Ctrl+⌫ deletes a word). Prefer momentum? Flow Mode never blocks progress. Default is Strict.</p></div>
+      <div class="card"><div class="ico">▷</div><h3>Ghost Pacer</h3><p>A pace car at 80–140 WPM (default 100) races ahead of you with a live ahead/behind delta in milliseconds.</p></div>
+      <div class="card"><div class="ico">⌨</div><h3>QWERTY Heatmap</h3><p>Every key coloured by speed and error rate. Hover for exact latency and accuracy on that key.</p></div>
+      <div class="card"><div class="ico">◔</div><h3>Bigram Analytics</h3><p>Your five slowest two-key transitions and worst finger moves, ranked by milliseconds lost.</p></div>
+      <div class="card"><div class="ico">◷</div><h3>Progress Tracking</h3><p>A canvas chart of raw/net WPM and consistency over time. Export your full history as JSON.</p></div>
+      <div class="card"><div class="ico">♪</div><h3>Synthesized Key Sounds</h3><p>Thocky Mechanical, Crisp Tactile, Soft Bubble — generated with the Web Audio API. No files, no network.</p></div>
+      <div class="card"><div class="ico">◐</div><h3>Zen Focus</h3><p>The sidebars fade out the moment you start typing and return when you reach for the mouse.</p></div>
+      <div class="card"><div class="ico">⌘</div><h3>Command Palette</h3><p>Hit <span class="kbd">⌘K</span> to launch any drill, mode, sound or setting from the keyboard.</p></div>
+      <div class="card"><div class="ico">❝</div><h3>Four Modes</h3><p>AI drills, real quotes, code snippets (JS/Python/SQL), or paste your own text. Line breaks become word boundaries.</p></div>
     </div>
-    <div class="res-grid" id="resStats"></div>
-    <div class="res-cols">
-      <div style="display:flex;flex-direction:column;gap:16px">
-        <div class="card">
-          <h4>⌨ Keystroke Heatmap <span class="sub">— hover a key for latency &amp; accuracy</span></h4>
-          <div class="kbdmap" id="heatmap"></div>
-          <div class="legend"><span>fast</span><span class="grad"></span><span>slow</span><span style="margin-left:auto">dimmed = no data</span></div>
-        </div>
-        <div class="card">
-          <h4>◷ Progress Over Time <span class="sub">— raw / net WPM &amp; consistency</span></h4>
-          <canvas id="chart" height="220"></canvas>
-          <div class="legend" style="gap:16px">
-            <span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#7c9cff;display:inline-block"></i>Raw WPM</span>
-            <span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#4ade80;display:inline-block"></i>Net WPM</span>
-            <span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#a37bff;display:inline-block"></i>Consistency</span>
-          </div>
+  </section>
+
+  <!-- ================= PRACTICE LAB ================= -->
+  <section id="lab" class="wrap">
+    <div class="eyebrow">Practice Lab</div>
+    <h2>Drills built from your weak keys.</h2>
+    <p class="sub">Finish a few tests and Keyflux mines your telemetry to generate drills aimed at exactly what's slowing you down. The data-driven ones unlock as you log sessions.</p>
+
+    <div class="row rev">
+      <div class="txt">
+        <h3>Eight ways to attack a plateau</h3>
+        <p>Each drill is generated on the fly and loads straight into the typing area — no setup, no hunting for material.</p>
+        <ul>
+          <li><b>Weak-key words</b> — words packed with the keys you miss</li>
+          <li><b>Slow-bigram hammer</b> — the pairs that cost you most ms</li>
+          <li><b>Weak-finger drill</b> — isolate the finger that drags</li>
+          <li><b>Home-row</b>, <b>numbers &amp; symbols</b>, <b>capitals &amp; shift</b>, <b>punctuation</b>, <b>common words</b></li>
+        </ul>
+      </div>
+      <div class="shot"><img src="docs/lab.png" alt="Keyflux Practice Lab with eight drills" /></div>
+    </div>
+
+    <div class="row">
+      <div class="txt">
+        <h3>An improvement roadmap that rewrites itself</h3>
+        <p>Keyflux assembles a prioritised plan from your last five sessions and cumulative telemetry — every step cites your actual numbers and links to the matching drill. With an API key, the AI writes the narrative too.</p>
+        <p class="note" style="margin-bottom:0">No key? You still get the full heuristic roadmap, offline, for free.</p>
+      </div>
+      <div class="shot"><img src="docs/roadmap.png" alt="Keyflux improvement roadmap" /></div>
+    </div>
+  </section>
+
+  <!-- ================= AI COACH ================= -->
+  <section id="ai" class="wrap">
+    <div class="eyebrow">The AI coach</div>
+    <h2>Bring your own key. Or use none at all.</h2>
+    <p class="sub">Keyflux has a genuine offline library — but plug in an OpenRouter key and the coach starts reading your live timing data.</p>
+
+    <div class="row">
+      <div class="txt">
+        <h3>✦ Adaptive drill</h3>
+        <p>Sends your Top-5 slow bigrams, most-missed characters, weak keys, WPM and accuracy to the model, which returns a fresh 40–50 word passage aimed squarely at your weakest spots — plus a two-sentence coaching note.</p>
+        <h3 style="margin-top:26px">✦ Analyse my typing</h3>
+        <p>A deep pass over your whole telemetry: a blunt summary, strengths, weaknesses, an AI-written roadmap and a weekly plan — rendered right inside the app.</p>
+        <h3 style="margin-top:26px">✦ Chat with your coach</h3>
+        <p>Ask anything: <em>"why am I stuck at 80 WPM?"</em>, <em>"what should I drill today?"</em>, <em>"plan my week"</em>. The coach answers from your actual numbers — and falls back to data-driven offline tips when there's no key.</p>
+      </div>
+      <div class="shot"><img src="docs/ai.png" alt="Keyflux AI coach settings" /></div>
+    </div>
+
+    <div class="row rev">
+      <div class="txt">
+        <h3>Own your data</h3>
+        <div class="byok">
+          <p style="margin-top:0">Your API key lives <b>only in your browser's localStorage</b> and is sent straight to OpenRouter. There is no Keyflux server — nothing to sign up for, nothing to leak.</p>
+          <p class="mono" style="color:var(--text-dim);margin:0">model: <code>deepseek/deepseek-chat</code> (editable) · any OpenRouter model works</p>
+          <p class="note">Point it at GPT, Claude, Gemini or DeepSeek — swap models from a dropdown, or run 100% offline with the built-in library.</p>
         </div>
       </div>
-      <div style="display:flex;flex-direction:column;gap:16px">
-        <div class="card">
-          <h4>◔ Slowest Bigrams</h4>
-          <div class="tlist" id="bigramList"></div>
-        </div>
-        <div class="card">
-          <h4>⇄ Worst Finger Transitions</h4>
-          <div class="tlist" id="transList"></div>
-        </div>
-        <div class="card">
-          <h4>✦ Coach Takeaway</h4>
-          <div id="resCoach" class="hint" style="font-style:normal">—</div>
-        </div>
+      <div class="shot"><img src="docs/palette.png" alt="Keyflux command palette" /></div>
+    </div>
+  </section>
+
+  <!-- ================= SHORTCUTS ================= -->
+  <section id="shortcuts" class="wrap">
+    <div class="eyebrow">Keyboard-first</div>
+    <h2>Drive it without the mouse.</h2>
+    <p class="sub">Everything is reachable from the keyboard, because that's the whole point.</p>
+    <table>
+      <thead><tr><th>Action</th><th>Shortcut</th></tr></thead>
+      <tbody>
+        <tr><td>Restart / new passage</td><td><span class="kbd">Tab</span> <span class="kbd">Enter</span> · or <span class="kbd">Esc</span></td></tr>
+        <tr><td>Command palette</td><td><span class="kbd">⌘</span>/<span class="kbd">Ctrl</span> <span class="kbd">K</span></td></tr>
+        <tr><td>Zen Focus toggle</td><td><span class="kbd">Alt</span> <span class="kbd">Z</span></td></tr>
+        <tr><td>Delete a whole word</td><td><span class="kbd">⌥</span>/<span class="kbd">Ctrl</span> <span class="kbd">⌫</span></td></tr>
+        <tr><td>Chat send / newline</td><td><span class="kbd">Enter</span> / <span class="kbd">Shift</span> <span class="kbd">Enter</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ================= RUN ================= -->
+  <section id="run" class="wrap">
+    <div class="eyebrow">Getting started</div>
+    <h2>Run it in ten seconds.</h2>
+    <p class="sub">The web app is one file. The macOS app is a tiny Swift wrapper around it.</p>
+    <div class="grid">
+      <div class="card"><div class="ico">▤</div><h3>Just open it</h3><p>Click <a href="app.html">Launch app</a>, or open <code class="mono">app.html</code> in any modern browser. That's the whole web app — no install, no build.</p></div>
+      <div class="card"><div class="ico">⌨</div><h3>Native macOS app</h3><p>Clone the repo and run <code class="mono">./app/build.sh</code>. It compiles a WKWebView shell to <code class="mono">dist/Keyflux.app</code> — needs only the Xcode Command Line Tools.</p></div>
+      <div class="card"><div class="ico">✦</div><h3>Add your key</h3><p>Open the AI panel, paste an OpenRouter key, save. Or skip it entirely and use the offline coach.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= CTA ================= -->
+  <div class="wrap">
+    <div class="band">
+      <h2>Ready to break 100?</h2>
+      <p class="sub" style="margin:0 auto">Free, open source, and it never leaves your machine unless you give it a key.</p>
+      <div class="cta">
+        <a class="btn primary lg" href="app.html">Launch Keyflux →</a>
+        <a class="btn lg" href="https://github.com/Sollama123/Keyflux" target="_blank" rel="noopener">★ Star on GitHub</a>
       </div>
     </div>
   </div>
-</div>
 
-<!-- ============ PRACTICE LAB MODAL ============ -->
-<div class="overlay" id="labModal">
-  <div class="modal" role="dialog" aria-modal="true">
-    <div class="modal-head">
-      <h3>Practice Lab</h3><span class="grow"></span>
-      <button class="close-x" data-close="labModal">✕</button>
-    </div>
-    <p class="modal-sub">Every drill is generated from your own keystroke telemetry — the individual keys you miss, the bigrams that cost you the most milliseconds, and the finger that drags. Finish a few tests and more drills unlock.</p>
-    <div class="lab-grid" id="labGrid"></div>
-    <div class="modal-actions">
-      <button class="btn" data-close="labModal">Close</button>
-      <button class="btn primary" id="labRoadmapBtn">Improvement roadmap →</button>
-    </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top" style="font-size:15px"><span class="mark" style="width:26px;height:26px;font-size:12px">K</span>Key<span class="accent">flux</span></a>
+    <span class="grow"></span>
+    <a href="app.html">Launch app</a>
+    <a href="https://github.com/Sollama123/Keyflux" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://github.com/Sollama123/Keyflux#readme" target="_blank" rel="noopener">README</a>
+    <a href="https://github.com/Sollama123/Keyflux/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
   </div>
-</div>
+  <div class="wrap" style="margin-top:14px;color:var(--text-faint)">Built with no dependencies. Typing engine, analytics, sound and UI all live in a single HTML file.</div>
+</footer>
 
-<!-- ============ IMPROVEMENT ROADMAP MODAL ============ -->
-<div class="overlay" id="roadmapModal">
-  <div class="modal" role="dialog" aria-modal="true">
-    <div class="modal-head">
-      <h3>Your Improvement Roadmap</h3><span class="grow"></span>
-      <button class="close-x" data-close="roadmapModal">✕</button>
-    </div>
-    <div id="roadmapBody"></div>
-    <div class="modal-actions">
-      <button class="btn" id="planAnalyzeBtn">✦ Deep AI analysis</button>
-      <button class="btn" data-close="roadmapModal">Close</button>
-      <button class="btn primary" id="planLabBtn">Open Practice Lab</button>
-    </div>
-  </div>
-</div>
-
-<div id="tip"></div>
-
-<script>
-/* ============================================================================
-   Keyflux — single-file typing trainer
-   Zero build tools, zero dependencies, zero servers.
-   ========================================================================== */
-(function () {
-'use strict';
-
-/* ---------------------------------------------------------------- helpers */
-const $  = (s, r) => (r || document).querySelector(s);
-const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const LS = {
-  settings: 'keyflux.settings.v1',
-  history : 'keyflux.history.v1',
-  telem   : 'keyflux.telemetry.v1'
-};
-function load(key, fallback) {
-  try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
-  catch (e) { return fallback; }
-}
-function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
-
-const DEFAULT_SETTINGS = {
-  mode: 'quotes',
-  strict: true,
-  flow: false,
-  zenAuto: true,
-  pacerOn: true,
-  pacerWpm: 100,
-  sound: 'off',
-  volume: 0.55,
-  errChime: true,
-  paceChime: false,
-  model: 'deepseek/deepseek-chat',
-  apiKey: '',
-  customText: ''
-};
-const settings = Object.assign({}, DEFAULT_SETTINGS, load(LS.settings, {}));
-let history   = load(LS.history, []);
-let telemetry = load(LS.telem, { keys: {}, bigrams: {}, transitions: {} });
-function persistSettings() { save(LS.settings, settings); }
-function persistTelemetry() { save(LS.telem, telemetry); }
-function persistHistory() { save(LS.history, history); }
-
-function toast(msg, kind) {
-  const el = document.createElement('div');
-  el.className = 'toast' + (kind ? ' ' + kind : '');
-  el.textContent = msg;
-  document.body.appendChild(el);
-  requestAnimationFrame(() => el.classList.add('show'));
-  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); }, 3200);
-}
-
-/* ================================================================
-   OFFLINE CONTENT BANK — 30+ realistic quotes and code snippets.
-   Anyone cloning the repo can type immediately without an API key.
-   ================================================================ */
-const QUOTES = [
-  "The only way to do great work is to love what you do. If you haven't found it yet, keep looking and don't settle.",
-  "Simplicity is the soul of efficiency; a program that is easy to read is a program that is easy to trust.",
-  "It does not matter how slowly you go so long as you do not stop. Consistency compounds faster than intensity.",
-  "Programs must be written for people to read, and only incidentally for machines to execute them correctly.",
-  "The computer was born to solve problems that did not exist before, and quietly rewrote the way we think.",
-  "Any fool can write code that a computer can understand. Good programmers write code that humans understand.",
-  "There are only two hard things in computer science: cache invalidation, naming things, and off-by-one errors.",
-  "Fast is fine, but accuracy is everything. Speed with precision is the whole art of doing things well.",
-  "The best way to predict the future is to invent it, one deliberate keystroke at a time, without hesitation.",
-  "Talk is cheap. Show me the code, because the truth of an idea lives in the details of its implementation.",
-  "A language that does not affect the way you think about programming is not worth knowing in the first place.",
-  "Premature optimization is the root of all evil, yet thoughtful performance is the root of all delight.",
-  "You can't use up creativity. The more you use, the more you have, and the faster the ideas start to flow.",
-  "It always seems impossible until it is done. Momentum is built from a thousand small, unglamorous repetitions.",
-  "Code is like humor. When you have to explain it, it is bad. Clarity beats cleverness in every long game.",
-  "Make it work, make it right, make it fast, and then make it small enough that a stranger could maintain it.",
-  "The secret of getting ahead is getting started, and the secret of getting started is breaking the work down.",
-  "Perfection is achieved not when there is nothing more to add, but when there is nothing left to take away.",
-  "Weeks of coding can save you hours of planning, but an hour of planning can save you a week of confusion.",
-  "Measurement is the first step that leads to control and eventually to improvement, so measure the small things.",
-  "Debugging is twice as hard as writing the code in the first place, so write it as clearly as you possibly can.",
-  "Every great developer you know got there by solving problems they were unqualified to solve until they did.",
-  "Discipline is choosing between what you want now and what you want most, and the keyboard rewards discipline.",
-  "The mind is like water. When it is turbulent, it is difficult to see clearly; when calm, everything becomes simple."
-];
-
-const CODE = [
-  "const sum = arr => arr.reduce((a, b) => a + b, 0);",
-  "function debounce(fn, ms) {\n  let t;\n  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };\n}",
-  "const [first, ...rest] = items.map(({ id, name }) => ({ id, name, active: true }));",
-  "async function fetchUser(id) {\n  const res = await fetch(`/api/users/${id}`);\n  if (!res.ok) throw new Error('Request failed');\n  return res.json();\n}",
-  "export const useDebounced = (value, delay = 250) => {\n  const [v, setV] = useState(value);\n  useEffect(() => { const t = setTimeout(() => setV(value), delay); return () => clearTimeout(t); }, [value, delay]);\n  return v;\n};",
-  "def fib(n: int) -> int:\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a",
-  "from dataclasses import dataclass\n\n@dataclass\nclass Point:\n    x: float\n    y: float\n\n    def dist(self) -> float:\n        return (self.x ** 2 + self.y ** 2) ** 0.5",
-  "with open('data.txt') as f:\n    lines = [line.strip() for line in f if line.strip()]",
-  "const unique = [...new Set(flat.map(x => x.toLowerCase()))].sort();",
-  "class Stack:\n    def __init__(self):\n        self.items = []\n\n    def push(self, item):\n        self.items.append(item)\n\n    def pop(self):\n        return self.items.pop() if self.items else None",
-  "const grouped = Object.groupBy(users, u => u.role);",
-  "def quicksort(xs):\n    if len(xs) <= 1:\n        return xs\n    pivot = xs[len(xs) // 2]\n    left = [x for x in xs if x < pivot]\n    right = [x for x in xs if x > pivot]\n    return quicksort(left) + [pivot] + quicksort(right)",
-  "useEffect(() => {\n  const ctrl = new AbortController();\n  load(ctrl.signal).catch(console.error);\n  return () => ctrl.abort();\n}, []);",
-  "SELECT u.name, COUNT(o.id) AS orders\nFROM users u\nJOIN orders o ON o.user_id = u.id\nGROUP BY u.name\nHAVING COUNT(o.id) > 5\nORDER BY orders DESC;",
-  "const pipe = (...fns) => x => fns.reduce((v, f) => f(v), x);",
-  "impl Iterator for Counter {\n    type Item = u32;\n    fn next(&mut self) -> Option<Self::Item> {\n        self.count += 1;\n        if self.count < 6 { Some(self.count) } else { None }\n    }\n}"
-];
-
-function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
-function buildPassage(mode) {
-  if (mode === 'code') {
-    // Chain 2-4 snippets so a test is meaty enough to measure.
-    const n = 2 + Math.floor(Math.random() * 3);
-    const parts = [];
-    for (let i = 0; i < n; i++) parts.push(pick(CODE));
-    return parts.join('\n');
-  }
-  if (mode === 'custom') return settings.customText || pick(QUOTES);
-  // quotes / ai fallback
-  const n = 2 + Math.floor(Math.random() * 2);
-  const parts = [];
-  for (let i = 0; i < n; i++) parts.push(pick(QUOTES));
-  return parts.join(' ');
-}
-
-/* ================================================================
-   SOUND ENGINE — zero-dependency Web Audio synthesizer
-   ================================================================ */
-const Sound = {
-  ctx: null, master: null, _noise: null,
-  init() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    this.ctx = new AC();
-    this.master = this.ctx.createGain();
-    this.master.gain.value = settings.volume;
-    this.master.connect(this.ctx.destination);
-  },
-  setVolume(v) { settings.volume = v; if (this.master) this.master.gain.value = v; },
-  noiseBuffer() {
-    if (this._noise) return this._noise;
-    const len = Math.floor(this.ctx.sampleRate * 0.25);
-    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    this._noise = buf;
-    return buf;
-  },
-  key(down) {
-    if (settings.sound === 'off') return;
-    this.init(); if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    const jitter = 1 + (Math.random() - 0.5) * 0.14;
-    const out = this.ctx.createGain();
-    out.gain.value = down ? 0.5 : 0.22;
-    out.connect(this.master);
-    const env = (g, peak, dur) => {
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(peak, t + 0.004);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    };
-    if (settings.sound === 'thocky') {
-      const osc = this.ctx.createOscillator(); osc.type = 'sine';
-      osc.frequency.setValueAtTime(165 * jitter, t);
-      osc.frequency.exponentialRampToValueAtTime(72, t + 0.07);
-      const g = this.ctx.createGain(); env(g, 0.9, 0.09);
-      osc.connect(g).connect(out); osc.start(t); osc.stop(t + 0.11);
-      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuffer();
-      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 820;
-      const ng = this.ctx.createGain(); env(ng, 0.55, 0.05);
-      src.connect(f).connect(ng).connect(out); src.start(t); src.stop(t + 0.07);
-    } else if (settings.sound === 'crisp') {
-      const osc = this.ctx.createOscillator(); osc.type = 'triangle';
-      osc.frequency.setValueAtTime(1750 * jitter, t);
-      osc.frequency.exponentialRampToValueAtTime(900, t + 0.02);
-      const g = this.ctx.createGain(); env(g, 0.5, 0.035);
-      osc.connect(g).connect(out); osc.start(t); osc.stop(t + 0.05);
-      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuffer();
-      const f = this.ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2400;
-      const ng = this.ctx.createGain(); env(ng, 0.35, 0.02);
-      src.connect(f).connect(ng).connect(out); src.start(t); src.stop(t + 0.03);
-    } else if (settings.sound === 'bubble') {
-      const osc = this.ctx.createOscillator(); osc.type = 'sine';
-      osc.frequency.setValueAtTime(420 * jitter, t);
-      osc.frequency.exponentialRampToValueAtTime(1250 * jitter, t + 0.045);
-      const g = this.ctx.createGain(); env(g, 0.5, 0.06);
-      osc.connect(g).connect(out); osc.start(t); osc.stop(t + 0.08);
-    }
-    setTimeout(() => { try { out.disconnect(); } catch (e) {} }, 400);
-  },
-  error() {
-    if (settings.sound === 'off' || !settings.errChime) return;
-    this.init(); if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    const out = this.ctx.createGain(); out.gain.value = 0.5; out.connect(this.master);
-    [0, 0.07].forEach((off, i) => {
-      const o = this.ctx.createOscillator(); o.type = 'square';
-      o.frequency.setValueAtTime(i ? 120 : 165, t + off);
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.0001, t + off);
-      g.gain.exponentialRampToValueAtTime(0.28, t + off + 0.005);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.06);
-      o.connect(g).connect(out); o.start(t + off); o.stop(t + off + 0.08);
-    });
-    setTimeout(() => { try { out.disconnect(); } catch (e) {} }, 400);
-  },
-  pace() {
-    if (settings.sound === 'off' || !settings.paceChime) return;
-    this.init(); if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    const o = this.ctx.createOscillator(); o.type = 'sine';
-    o.frequency.setValueAtTime(880, t);
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.16, t + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-    o.connect(g).connect(this.master); o.start(t); o.stop(t + 0.1);
-  },
-  success() {
-    if (settings.sound === 'off') return;
-    this.init(); if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    [523.25, 659.25, 783.99].forEach((f, i) => {
-      const o = this.ctx.createOscillator(); o.type = 'triangle';
-      o.frequency.setValueAtTime(f, t + i * 0.09);
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.0001, t + i * 0.09);
-      g.gain.exponentialRampToValueAtTime(0.22, t + i * 0.09 + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.32);
-      o.connect(g).connect(this.master); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.35);
-    });
-  }
-};
-
-/* ================================================================
-   TYPING ENGINE
-   ================================================================ */
-const typeWrap  = $('#typeWrap');
-const wordsEl   = $('#words');
-const caretEl   = $('#caret');
-const stageEl   = $('#stage');
-const pacerFill = $('#pacerFill');
-const pacerGhost= $('#pacerGhost');
-const pacerDelta= $('#pacerDelta');
-const footerHint= $('#footerHint');
-const engineModeEl = $('#engineMode');
-const focusLabel = $('#focusLabel');
-const focusLabelText = $('#focusLabelText');
-
-let words = [];          // passage words
-let typed = [];          // what the user typed per word
-let wordEls = [];        // .word elements
-let charEls = [];        // per-word array of char spans
-let wordsInner = null;
-let cur = 0;
-let started = false, finished = false;
-let startTime = 0, endTime = 0;
-let lastKeyTime = 0;     // for latency deltas
-let keysTotal = 0, keysCorrect = 0;
-let wordOffsetY = 0;
-let tabArmed = false, tabArmedAt = 0;
-let aiPassage = null, aiCoach = null, aiLabel = null;
-let drillText = null, drillLabel = null;
-
-// session telemetry
-let sKey = {}, sBigram = {}, sTrans = {};
-let penultChar = null;   // previous correct char (for bigrams)
-let lastFinger = null;
-let samples = [];        // per-second wpm samples
-let secMark = 0, secCorrect = 0, lastSecCorrect = 0, secTicks = 0;
-
-const FINGER = (function () {
-  const m = {};
-  const add = (chars, name) => { for (const c of chars) m[c] = name; };
-  add("`1qaz", "L-pinky"); add("2wsx", "L-ring"); add("3edc", "L-middle");
-  add("45rtfgvb", "L-index"); add("67yuhjnm", "R-index"); add("8ik,", "R-middle");
-  add("9ol.", "R-ring"); add("0-=p[]\\;'/", "R-pinky"); add(" ", "Thumb");
-  return m;
-})();
-function fingerOf(ch) { return FINGER[ch.toLowerCase()] || null; }
-
-function strictActive() { return settings.strict && !settings.flow; }
-
-/* ------------------------------------------------ render a new passage */
-function startTest(mode) {
-  if (mode) settings.mode = mode;
-  persistSettings();
-  let text;
-  if (settings.mode === 'ai' && aiPassage) text = aiPassage;
-  else if (settings.mode === 'drill') text = drillText || buildPassage('quotes');
-  else if (settings.mode === 'custom' && !settings.customText) text = buildPassage('quotes');
-  else text = buildPassage(settings.mode);
-
-  // collapse whitespace, split into words
-  words = text.replace(/\s+/g, ' ').trim().split(' ');
-  typed = words.map(() => '');
-  cur = 0; started = false; finished = false;
-  startTime = 0; endTime = 0; lastKeyTime = 0;
-  keysTotal = 0; keysCorrect = 0;
-  sKey = {}; sBigram = {}; sTrans = {};
-  penultChar = null; lastFinger = null;
-  samples = []; secMark = performance.now(); secCorrect = 0; lastSecCorrect = 0; secTicks = 0;
-  wordOffsetY = 0;
-  tabArmed = false;
-
-  // build DOM
-  wordsEl.innerHTML = '';
-  wordsInner = document.createElement('div');
-  wordsInner.id = 'wordsInner';
-  wordsEl.appendChild(wordsInner);
-  wordsEl.style.overflow = 'hidden';
-  wordsEl.style.maxHeight = '100%';
-  wordEls = []; charEls = [];
-  const frag = document.createDocumentFragment();
-  words.forEach(w => {
-    const wd = document.createElement('div');
-    wd.className = 'word';
-    const spans = [];
-    for (const ch of w) {
-      const s = document.createElement('span');
-      s.className = 'char';
-      s.textContent = ch;
-      wd.appendChild(s); spans.push(s);
-    }
-    frag.appendChild(wd);
-    wordEls.push(wd); charEls.push(spans);
-  });
-  wordsInner.appendChild(frag);
-
-  paint();
-  positionCaret(false);
-  updateStats();
-  updatePacer();
-  caretEl.style.opacity = '1';
-  caretEl.classList.add('blink');
-  footerHint.style.display = '';
-  setZen(false, true);
-  updateEngineBadge();
-  if (settings.mode === 'ai' && !aiPassage) {
-    footerHint.textContent = 'AI Drill selected — hit "Generate Adaptive Drill" (✦) to build a live passage, or type the fallback below.';
-  }
-  if (settings.mode === 'drill' && drillLabel) {
-    focusLabel.classList.add('on'); focusLabelText.textContent = drillLabel;
-  } else if (settings.mode !== 'ai') {
-    focusLabel.classList.remove('on');
-  }
-}
-
-function updateEngineBadge() {
-  engineModeEl.textContent = settings.flow ? 'Flow' : (settings.strict ? 'Strict' : 'Relaxed');
-  engineModeEl.style.color = settings.flow ? 'var(--warn)' : '';
-}
-
-/* ------------------------------------------------ paint char states */
-function ensureSpans(i) {
-  const need = Math.max(words[i].length, (typed[i] || '').length);
-  const spans = charEls[i];
-  while (spans.length < need) {
-    const s = document.createElement('span'); s.className = 'char';
-    wordEls[i].appendChild(s); spans.push(s);
-  }
-  while (spans.length > need) { spans.pop().remove(); }
-}
-function paint() {
-  for (let i = 0; i < words.length; i++) {
-    ensureSpans(i);
-    const w = words[i], t = typed[i] || '', spans = charEls[i];
-    let err = false;
-    for (let j = 0; j < spans.length; j++) {
-      let cls = 'char';
-      if (j < t.length) {
-        const ok = t[j] === w[j];
-        if (ok) cls += ' correct'; else { cls += ' wrong'; if (j >= w.length) cls += ' extra'; err = true; }
-      }
-      spans[j].className = cls;
-    }
-    wordEls[i].classList.toggle('flagged', err && i < cur);
-  }
-}
-
-/* ------------------------------------------------ caret + scroll */
-function activeCharEl() {
-  const spans = charEls[cur]; if (!spans || !spans.length) return null;
-  const t = typed[cur] || '';
-  const idx = Math.min(t.length, spans.length - 1);
-  return spans[idx];
-}
-function positionCaret(animate) {
-  const el = activeCharEl(); if (!el) return;
-  const t = typed[cur] || '';
-  const atEnd = t.length >= (words[cur] || '').length;
-  const lineH = parseFloat(getComputedStyle(wordsEl).lineHeight) || 48;
-  const wrapH = typeWrap.clientHeight;
-
-  // vertical scroll so the active line stays comfortably in view
-  const lastWord = wordEls[words.length - 1];
-  const totalLines = lastWord ? Math.round((lastWord.offsetTop) / lineH) + 1 : 1;
-  const visible = Math.max(1, Math.floor(wrapH / lineH));
-  const lineIdx = Math.round(el.offsetTop / lineH);
-  let scroll = 0;
-  if (totalLines > visible) {
-    const anchor = Math.max(1, Math.floor(visible / 2));
-    scroll = clamp((lineIdx - anchor) * lineH, 0, (totalLines - visible) * lineH);
-  }
-  if (wordsInner) {
-    if (animate === false) wordsInner.style.transition = 'none';
-    wordsInner.style.transform = 'translateY(' + (-scroll) + 'px)';
-    if (animate === false) { void wordsInner.offsetHeight; wordsInner.style.transition = 'transform .18s cubic-bezier(.22,1,.36,1)'; }
-  }
-  const left = wordsEl.offsetLeft + el.offsetLeft + (atEnd ? el.offsetWidth : 0);
-  const top  = wordsEl.offsetTop + el.offsetTop - scroll;
-  caretEl.style.height = Math.round(el.offsetHeight * 0.92) + 'px';
-  caretEl.style.top = top + 'px';
-  caretEl.style.left = left + 'px';
-}
-
-/* ------------------------------------------------ stats */
-function computeCounts() {
-  let correct = 0, incorrect = 0, extra = 0, spaces = 0;
-  for (let i = 0; i < words.length; i++) {
-    const w = words[i], t = typed[i] || '';
-    const min = Math.min(w.length, t.length);
-    for (let j = 0; j < min; j++) { if (t[j] === w[j]) correct++; else incorrect++; }
-    if (t.length > w.length) extra += t.length - w.length;
-    if (i < cur) spaces++;
-  }
-  return { correct, incorrect, extra, spaces };
-}
-function elapsedMs() { return Math.max((finished ? endTime : performance.now()) - startTime, 0); }
-function elapsedMin() { return Math.max(elapsedMs(), 700) / 60000; }
-function currentWpm() {
-  if (!started) return 0;
-  const c = computeCounts();
-  return Math.round((c.correct / 5) / elapsedMin());
-}
-function currentRaw() {
-  if (!started) return 0;
-  const c = computeCounts();
-  return Math.round(((c.correct + c.incorrect + c.extra) / 5) / elapsedMin());
-}
-function currentAcc() {
-  if (!keysTotal) return 100;
-  return Math.max(0, (keysCorrect / keysTotal) * 100);
-}
-function updateStats() {
-  $('#statWpm').textContent  = started ? currentWpm() : 0;
-  $('#statRaw').textContent  = started ? currentRaw() : 0;
-  $('#statAcc').textContent  = (started ? Math.round(currentAcc()) : 100) + '%';
-  $('#statTime').textContent = ((finished ? endTime : (started ? performance.now() : 0)) - startTime > 0
-    ? (((finished ? endTime : performance.now()) - startTime) / 1000) : 0).toFixed(1);
-  $('#statWords').textContent = (started ? Math.min(cur + 1, words.length) : 0) + '/' + words.length;
-  $('#statCons').textContent = consistency() != null ? Math.round(consistency()) + '%' : '—';
-}
-function consistency() {
-  if (samples.length < 3) return null;
-  const vals = samples.slice(1).map(s => s.net);   // drop warm-up second
-  if (!vals.length) return null;
-  const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
-  if (mean <= 0) return null;
-  const variance = vals.reduce((a, b) => a + (b - mean) * (b - mean), 0) / vals.length;
-  const cv = Math.sqrt(variance) / mean;
-  return clamp((1 - cv) * 100, 0, 100);
-}
-
-/* ------------------------------------------------ ghost pacer */
-function updatePacer() {
-  const bar = pacerFill.parentElement;
-  bar.style.opacity = settings.pacerOn ? '1' : '0.25';
-  const total = words.reduce((a, w) => a + w.length, 0) + Math.max(0, words.length - 1);
-  const c = computeCounts();
-  const progressChars = c.correct + c.incorrect + c.extra + c.spaces;
-  const userFrac = total ? clamp(progressChars / total, 0, 1) : 0;
-  const expectedMs = (total / 5) / settings.pacerWpm * 60000;
-  const elapsed = started ? (finished ? endTime - startTime : performance.now() - startTime) : 0;
-  const paceFrac = expectedMs ? clamp(elapsed / expectedMs, 0, 1) : 0;
-  pacerFill.style.width  = (userFrac * 100) + '%';
-  pacerGhost.style.width = (paceFrac * 100) + '%';
-  if (settings.pacerOn && started) {
-    const deltaMs = (userFrac - paceFrac) * expectedMs;
-    const ahead = deltaMs >= 0;
-    pacerDelta.textContent = (ahead ? '+' : '') + (deltaMs / 1000).toFixed(1) + 's ' + (ahead ? 'ahead' : 'behind');
-    pacerDelta.className = 'delta ' + (ahead ? 'ahead' : 'behind');
-    if (!ahead && Math.abs(deltaMs) > 1500 && settings.paceChime && performance.now() - (lastPaceChime || 0) > 1200) {
-      lastPaceChime = performance.now(); Sound.pace();
-    }
-  } else {
-    pacerDelta.textContent = '—'; pacerDelta.className = 'delta';
-  }
-}
-let lastPaceChime = 0;
-
-/* ------------------------------------------------ telemetry capture */
-function recordKey(charTyped, expected, correct) {
-  const k = charTyped.toLowerCase();
-  const now = performance.now();
-  const dt = (started && lastKeyTime) ? (now - lastKeyTime) : null;
-  lastKeyTime = now;
-  const rec = sKey[k] || (sKey[k] = { n: 0, sum: 0, err: 0 });
-  rec.n++; if (dt != null) rec.sum += dt; if (!correct) rec.err++;
-  if (!correct) {
-    const m = telemetry.keys[k] || (telemetry.keys[k] = { n: 0, sum: 0, err: 0 });
-    // errors recorded on the pressed key are aggregated below; misses tracked separately
-  }
-  // bigram on consecutive correct chars
-  if (correct && charTyped !== ' ') {
-    const c = charTyped.toLowerCase();
-    if (penultChar != null) {
-      const bg = penultChar + c;
-      const t = telemetry.bigrams[bg] || (telemetry.bigrams[bg] = { n: 0, sum: 0, err: 0 });
-      if (dt != null) { t.n += 1; t.sum += dt; }
-      const st = sBigram[bg] || (sBigram[bg] = { n: 0, sum: 0 });
-      if (dt != null) { st.n += 1; st.sum += dt; }
-    }
-    penultChar = c;
-  } else if (charTyped === ' ') {
-    penultChar = null;
-  } else {
-    penultChar = null;
-  }
-  // finger transitions (on the key physically pressed)
-  const f = fingerOf(charTyped);
-  if (f) {
-    if (lastFinger) {
-      const key = lastFinger + '>' + f;
-      const tr = telemetry.transitions[key] || (telemetry.transitions[key] = { n: 0, sum: 0, err: 0 });
-      if (dt != null) { tr.n += 1; tr.sum += dt; }
-      const str = sTrans[key] || (sTrans[key] = { n: 0, sum: 0 });
-      if (dt != null) { str.n += 1; str.sum += dt; }
-    }
-    lastFinger = f;
-  }
-}
-function flushKeyAggregates() {
-  for (const k in sKey) {
-    const s = sKey[k], t = telemetry.keys[k] || (telemetry.keys[k] = { n: 0, sum: 0, err: 0 });
-    t.n += s.n; t.sum += s.sum; t.err += s.err;
-  }
-  persistTelemetry();
-}
-
-/* ------------------------------------------------ input handling */
-function shake() { stageEl.classList.remove('shake'); void stageEl.offsetWidth; stageEl.classList.add('shake'); }
-
-function onPrintable(ch) {
-  if (finished) return;
-  const now = performance.now();
-  if (!started) {
-    started = true; startTime = now; lastKeyTime = 0; secMark = now;
-    caretEl.classList.remove('blink');
-    footerHint.style.display = 'none';
-    if (settings.zenAuto) setZen(true);
-  }
-  const w = words[cur];
-  const t = typed[cur] || '';
-  const correct = (t.length < w.length) && (ch === w[t.length]);
-  const wasExtra = t.length >= w.length;
-  typed[cur] = t + ch;
-  keysTotal++;
-  if (correct) keysCorrect++;
-  recordKey(ch, w[t.length] != null ? w[t.length] : '', correct);
-  if (!correct) {
-    Sound.error();
-    const exp = w[t.length];
-    if (exp != null) {
-      const ms = telemetry.miss || (telemetry.miss = {});
-      ms[exp] = (ms[exp] || 0) + 1;
-    }
-    // small visual shake only if the char is clearly wrong (not an extra at the end)
-    if (!wasExtra) shake();
-  } else {
-    Sound.key(true);
-  }
-  paint();
-  positionCaret();
-  updateStats(); updatePacer();
-  // auto-finish on last word completed correctly
-  if (cur === words.length - 1 && typed[cur] === words[cur]) finishTest();
-}
-
-function onSpace() {
-  if (finished) return;
-  const w = words[cur], t = typed[cur] || '';
-  if (strictActive() && t !== w) {
-    Sound.error(); shake();
-    keysTotal++; recordKey(' ', '', false);
-    updateStats();
-    return;
-  }
-  keysTotal++;
-  if (t === w) keysCorrect++;
-  recordKey(' ', '', t === w);
-  lastKeyTime = performance.now();
-  if (cur >= words.length - 1) { finishTest(); return; }
-  cur++;
-  penultChar = null;
-  paint(); positionCaret();
-  updateStats(); updatePacer();
-}
-
-function onBackspace(alt) {
-  if (finished) return;
-  const t = typed[cur] || '';
-  if (alt) {
-    if (t.length > 0) typed[cur] = '';
-    else if (cur > 0) { cur--; typed[cur] = ''; }
-  } else {
-    if (t.length > 0) typed[cur] = t.slice(0, -1);
-    else if (cur > 0) { cur--; typed[cur] = (typed[cur] || '').slice(0, -1); }
-    else return;
-  }
-  penultChar = null;
-  lastKeyTime = 0;
-  paint(); positionCaret();
-  updateStats(); updatePacer();
-}
-
-function onKeyDown(e) {
-  const tag = (document.activeElement && document.activeElement.tagName) || '';
-  const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-  const overlayOpen = $$('.overlay.open').length > 0;
-
-  // global shortcuts
-  if ((e.metaKey || e.ctrlKey) && e.code === 'KeyK') { e.preventDefault(); openPalette(); return; }
-  if (e.altKey && e.code === 'KeyZ') { e.preventDefault(); setZen(!document.body.classList.contains('zen')); return; }
-
-  if (overlayOpen) {
-    if (e.key === 'Escape' && !inField) { closeAllOverlays(); }
-    if ($('#palette').classList.contains('open')) return handlePaletteKeys(e);
-    return;
-  }
-  if (inField) return;
-
-  if (e.key === 'Escape') { e.preventDefault(); startTest(); return; }
-  if (e.key === 'Tab') {
-    e.preventDefault();
-    tabArmed = true; tabArmedAt = performance.now();
-    footerHint.style.display = '';
-    footerHint.innerHTML = 'Press <span class="kbd">Enter</span> to restart · <span class="kbd">Esc</span> also restarts';
-    return;
-  }
-  if (e.key === 'Enter') {
-    if (tabArmed && performance.now() - tabArmedAt < 4000) { e.preventDefault(); startTest(); return; }
-    return;
-  }
-  if (e.key === 'Backspace') { e.preventDefault(); onBackspace(e.altKey || e.ctrlKey); return; }
-  if (e.key === 'Delete') { e.preventDefault(); onBackspace(true); return; }
-  if (e.metaKey || e.ctrlKey || e.altKey) return;   // ignore other browser / modifier shortcuts
-  if (e.key === ' ') { e.preventDefault(); onSpace(); return; }
-  if (e.key.length === 1) { e.preventDefault(); onPrintable(e.key); return; }
-}
-
-/* ------------------------------------------------ finish + record */
-function finishTest() {
-  if (finished) return;
-  finished = true; endTime = performance.now();
-  caretEl.classList.remove('blink'); caretEl.style.opacity = '0';
-  Sound.success();
-  footerHint.style.display = '';
-  footerHint.innerHTML = 'Test complete — <span class="kbd">Tab</span> <span class="kbd">Enter</span> for another · <span class="kbd">⌘K</span> for commands';
-
-  const net = currentWpm(), raw = currentRaw(), acc = currentAcc(), cons = consistency();
-  const seconds = (endTime - startTime) / 1000;
-  const c = computeCounts();
-  const entry = {
-    ts: Date.now(), mode: settings.mode, net, raw, acc: Math.round(acc * 10) / 10,
-    consistency: cons != null ? Math.round(cons) : null, seconds: Math.round(seconds * 10) / 10,
-    chars: c.correct + c.incorrect + c.extra + c.spaces, errors: keysTotal - keysCorrect,
-    wpmTarget: settings.pacerWpm
-  };
-  history.push(entry); if (history.length > 200) history = history.slice(-200);
-  persistHistory();
-  flushKeyAggregates();
-
-  sessionBigrams = topEntries(sBigram, 5);
-  sessionTrans   = topEntries(sTrans, 5);
-  renderCoachPanel();
-  setTimeout(() => showResults(entry), 420);
-}
-
-let sessionBigrams = [], sessionTrans = [];
-
-/* ------------------------------------------------ live ticker */
-let rafId = null;
-function tick() {
-  if (started && !finished) {
-    updateStats(); updatePacer();
-    const now = performance.now();
-    if (now - secMark >= 1000) {
-      secMark = now;
-      const c = computeCounts();
-      const delta = c.correct - lastSecCorrect;
-      lastSecCorrect = c.correct;
-      samples.push({ t: Math.round((now - startTime) / 1000), net: (delta / 5) * 60, raw: currentRaw() });
-    }
-  }
-  rafId = requestAnimationFrame(tick);
-}
-requestAnimationFrame(tick);
-
-// keep caret glued on resize
-window.addEventListener('resize', () => { positionCaret(false); });
-
-/* ================================================================
-   TELEMETRY HELPERS
-   ================================================================ */
-function topEntries(obj, n, minN) {
-  const arr = [];
-  for (const k in obj) { const v = obj[k]; if (!v.n || v.n < (minN || 1)) continue; arr.push({ key: k, n: v.n, avg: v.sum / v.n }); }
-  arr.sort((a, b) => b.avg - a.avg);
-  return arr.slice(0, n);
-}
-function topMissed(n) {
-  const arr = [];
-  const miss = telemetry.miss || {};
-  for (const k in miss) arr.push({ key: k, n: miss[k] });
-  if (!arr.length) { const keys = telemetry.keys || {}; for (const k in keys) if (keys[k].err) arr.push({ key: k, n: keys[k].err }); }
-  arr.sort((a, b) => b.n - a.n);
-  return arr.slice(0, n);
-}
-function topErrorKeys(n) {
-  const arr = []; const keys = telemetry.keys || {};
-  for (const k in keys) { const v = keys[k]; if (v.n >= 4 && v.err) arr.push({ key: k, n: v.n, err: v.err, rate: v.err / v.n, avg: v.sum / v.n }); }
-  arr.sort((a, b) => b.rate - a.rate);
-  return arr.slice(0, n);
-}
-const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-/* ---------------------------------------------------------------- coach */
-function autoCoach() {
-  const last = history[history.length - 1];
-  const bg = topEntries(telemetry.bigrams, 5, 4);
-  const misses = topMissed(4);
-  const trans = topEntries(telemetry.transitions, 3, 4);
-  if (!last) return 'No data yet. Finish a test and I will read your timing data back to you here.';
-  const gap = Math.round(settings.pacerWpm - last.net);
-  const bgNames = bg.slice(0, 3).map(b => '<b>' + b.key + '</b>').join(', ');
-  const missNames = misses.slice(0, 3).map(m => '<b>' + (m.key === ' ' ? 'space' : m.key) + '</b>').join(', ');
-  const s1 = gap > 0
-    ? 'You are <b>' + gap + ' WPM</b> off the ' + settings.pacerWpm + ' WPM ghost at ' + last.net + ' WPM and ' + Math.round(last.acc) + '% accuracy.'
-    : 'You beat the ' + settings.pacerWpm + ' WPM ghost at <b>' + last.net + ' WPM</b> — raise the target speed to keep the pressure on.';
-  const s2 = bg.length
-    ? 'Your slowest transitions cluster around ' + (bgNames || '—') + (trans.length ? ' (' + trans[0].key.replace('>', ' → ') + ' costs ' + Math.round(trans[0].avg) + 'ms)' : '') + '; hammer those pairs and your accuracy on ' + (missNames || 'repeat keys') + ' will lift with them.'
-    : 'Keep going — I need a few more keystrokes before the pattern is clear.';
-  return s1 + ' ' + s2;
-}
-function renderCoachPanel() {
-  // slowest bigrams
-  const bg = topEntries(telemetry.bigrams, 5, 3);
-  const maxBg = bg.length ? bg[0].avg : 1;
-  $('#weakBigrams').innerHTML = bg.length
-    ? bg.map(b => '<div class="weakrow"><span class="kk">' + escapeHtml(b.key) + '</span><span class="bar"><i style="width:' + Math.round(b.avg / maxBg * 100) + '%"></i></span><span class="ms">' + Math.round(b.avg) + 'ms</span></div>').join('')
-    : '<p class="empty">No data yet — finish a test.</p>';
-  // missed characters
-  const mk = topMissed(5);
-  const maxMk = mk.length ? mk[0].n : 1;
-  $('#weakKeys').innerHTML = mk.length
-    ? mk.map(m => '<div class="weakrow"><span class="kk">' + escapeHtml(m.key === ' ' ? '␣' : m.key) + '</span><span class="bar"><i style="width:' + Math.round(m.n / maxMk * 100) + '%"></i></span><span class="ms">×' + m.n + '</span></div>').join('')
-    : '<p class="empty">No data yet.</p>';
-  // last session
-  const last = history[history.length - 1];
-  $('#lastSession').innerHTML = last
-    ? '<div class="weakrow"><span class="kk">' + last.net + '</span><span class="bar"><i style="width:' + clamp(last.net / Math.max(settings.pacerWpm, 1) * 100, 0, 100) + '%"></i></span><span class="ms">wpm</span></div>' +
-      '<div class="weakrow"><span class="kk">' + Math.round(last.acc) + '%</span><span class="bar"><i style="width:' + clamp(last.acc, 0, 100) + '%"></i></span><span class="ms">acc</span></div>' +
-      '<div class="weakrow"><span class="kk">' + (last.consistency != null ? last.consistency : '—') + '</span><span class="bar"><i style="width:' + (last.consistency || 0) + '%"></i></span><span class="ms">cons</span></div>'
-    : '<p class="empty">Nothing recorded yet.</p>';
-  // coaching text
-  if (aiCoach) {
-    $('#coachText').textContent = aiCoach;
-    $('#coachSource').textContent = 'AI';
-    $('#coachSource').className = 'badge';
-  } else {
-    $('#coachText').innerHTML = autoCoach();
-    $('#coachSource').textContent = 'Offline';
-    $('#coachSource').className = 'badge violet';
-  }
-  if (aiLabel && settings.mode === 'ai') {
-    focusLabel.classList.add('on'); focusLabelText.textContent = aiLabel;
-  }
-  renderRecommendations();
-}
-
-/* ================================================================
-   QWERTY HEATMAP
-   ================================================================ */
-const KB_ROWS = [
-  [['`', '`', '1'], ['1', '1', '1'], ['2', '2', '1'], ['3', '3', '1'], ['4', '4', '1'], ['5', '5', '1'], ['6', '6', '1'], ['7', '7', '1'], ['8', '8', '1'], ['9', '9', '1'], ['0', '0', '1'], ['-', '-', '1'], ['=', '=', '1'], ['backspace', '⌫', 'wide-2']],
-  [['tab', 'tab', 'wide-1-5'], ['q', 'q', '1'], ['w', 'w', '1'], ['e', 'e', '1'], ['r', 'r', '1'], ['t', 't', '1'], ['y', 'y', '1'], ['u', 'u', '1'], ['i', 'i', '1'], ['o', 'o', '1'], ['p', 'p', '1'], ['[', '[', '1'], [']', ']', '1'], ['\\', '\\', 'wide-1-5']],
-  [['caps', 'caps', 'wide-1-75'], ['a', 'a', '1'], ['s', 's', '1'], ['d', 'd', '1'], ['f', 'f', '1'], ['g', 'g', '1'], ['h', 'h', '1'], ['j', 'j', '1'], ['k', 'k', '1'], ['l', 'l', '1'], [';', ';', '1'], ["'", "'", '1'], ['enter', '↵', 'wide-1-75']],
-  [['shift', 'shift', 'wide-2'], ['z', 'z', '1'], ['x', 'x', '1'], ['c', 'c', '1'], ['v', 'v', '1'], ['b', 'b', '1'], ['n', 'n', '1'], ['m', 'm', '1'], [',', ',', '1'], ['.', '.', '1'], ['/', '/', '1'], ['shift2', 'shift', 'wide-2']],
-  [[' ', 'space', 'wide-space']]
-];
-function buildHeatmapDom() {
-  const host = $('#heatmap');
-  host.innerHTML = '';
-  KB_ROWS.forEach(row => {
-    const r = document.createElement('div'); r.className = 'krow';
-    row.forEach(([id, cap, w]) => {
-      const k = document.createElement('div');
-      k.className = 'key ' + (w === '1' ? '' : w);
-      k.dataset.key = id;
-      k.innerHTML = '<span class="cap">' + escapeHtml(cap) + '</span>';
-      r.appendChild(k);
-    });
-    host.appendChild(r);
-  });
-}
-function heatSource() {
-  const sessionKeys = Object.keys(sKey).length;
-  const src = {};
-  const base = sessionKeys >= 8 ? sKey : null;
-  const keys = base || telemetry.keys;
-  for (const k in keys) { const v = keys[k]; src[k] = { n: v.n, avg: v.n ? v.sum / v.n : 0, err: v.err || 0 }; }
-  return src;
-}
-function renderHeatmap() {
-  const src = heatSource();
-  const avgs = Object.values(src).filter(v => v.n > 0).map(v => v.avg);
-  let lo = 70, hi = 300;
-  if (avgs.length) { lo = Math.min.apply(null, avgs); hi = Math.max.apply(null, avgs); if (hi - lo < 40) hi = lo + 40; }
-  $$('#heatmap .key').forEach(el => {
-    const id = el.dataset.key;
-    const d = src[id] || (id === ' ' ? src[' '] : null);
-    if (!d || !d.n) { el.style.background = ''; el.style.borderColor = ''; el.style.color = ''; el.classList.add('nodata'); el._d = null; }
-    else {
-      el.classList.remove('nodata');
-      const t = clamp((d.avg - lo) / (hi - lo), 0, 1);
-      const hue = Math.round(140 * (1 - t));
-      const errRate = d.n ? d.err / d.n : 0;
-      const light = 30 + (1 - clamp(errRate * 4, 0, 1)) * 12;
-      el.style.background = 'hsl(' + hue + ' 60% ' + light + '%)';
-      el.style.borderColor = errRate > 0.06 ? 'rgba(248,113,113,.65)' : 'rgba(255,255,255,.06)';
-      el.style.color = '#0c0e12';
-      el._d = d;
-    }
-  });
-}
-const tipEl = $('#tip');
-document.addEventListener('mousemove', e => {
-  const key = e.target.closest && e.target.closest('#heatmap .key');
-  if (key && key._d) {
-    const d = key._d;
-    const acc = d.n ? (100 * (1 - d.err / d.n)) : 100;
-    tipEl.innerHTML = '<span class="tk">' + escapeHtml(key.dataset.key === ' ' ? 'space' : key.dataset.key) + '</span> · <b>' + Math.round(d.avg) + 'ms</b><br>' +
-      'acc <b>' + Math.round(acc) + '%</b> · ' + d.n + ' hits' + (d.err ? ' · <span class="er">' + d.err + ' miss</span>' : '');
-    tipEl.style.opacity = '1';
-    const r = tipEl.getBoundingClientRect();
-    tipEl.style.left = clamp(e.clientX + 14, 8, innerWidth - r.width - 8) + 'px';
-    tipEl.style.top = clamp(e.clientY - r.height - 12, 8, innerHeight - r.height - 8) + 'px';
-  } else {
-    tipEl.style.opacity = '0';
-  }
-});
-
-/* ================================================================
-   CANVAS CHART
-   ================================================================ */
-function renderChart() {
-  const cv = $('#chart');
-  const dpr = window.devicePixelRatio || 1;
-  const w = cv.clientWidth || 760, h = 220;
-  cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
-  const ctx = cv.getContext('2d');
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  const data = history.slice(-60);
-  const padL = 42, padR = 16, padT = 16, padB = 28;
-  const cw = w - padL - padR, ch = h - padT - padB;
-  ctx.font = '10px Inter, sans-serif';
-
-  let maxW = 100;
-  data.forEach(d => { maxW = Math.max(maxW, d.raw || 0, d.net || 0); });
-  maxW = Math.ceil(maxW / 20) * 20;
-
-  ctx.strokeStyle = '#1e232c'; ctx.fillStyle = '#5b6474'; ctx.lineWidth = 1;
-  for (let i = 0; i <= 4; i++) {
-    const y = padT + ch - (ch * i / 4);
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + cw, y); ctx.stroke();
-    ctx.textAlign = 'right'; ctx.fillText(String(Math.round(maxW * i / 4)), padL - 8, y + 3);
-  }
-  if (data.length < 1) {
-    ctx.fillStyle = '#5b6474'; ctx.textAlign = 'center';
-    ctx.fillText('Finish a few tests to see your trend', padL + cw / 2, padT + ch / 2);
-    return;
-  }
-  const X = i => padL + (data.length === 1 ? cw / 2 : (i / (data.length - 1)) * cw);
-  const YW = v => padT + ch - (clamp(v, 0, maxW) / maxW) * ch;
-  const YC = v => padT + ch - (clamp(v, 0, 100) / 100) * ch;
-  const series = (vals, yf, color, fill) => {
-    ctx.beginPath();
-    vals.forEach((v, i) => { const x = X(i), y = yf(v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
-    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.shadowColor = color; ctx.shadowBlur = 8; ctx.stroke(); ctx.shadowBlur = 0;
-    if (fill) {
-      ctx.lineTo(X(vals.length - 1), padT + ch); ctx.lineTo(X(0), padT + ch); ctx.closePath();
-      const g = ctx.createLinearGradient(0, padT, 0, padT + ch);
-      g.addColorStop(0, color.replace('rgb', 'rgba').replace(')', ',.22)')); g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g; ctx.fill();
-    }
-  };
-  series(data.map(d => d.net), YW, 'rgb(74,222,128)', true);
-  series(data.map(d => d.raw), YW, 'rgb(124,156,255)', false);
-  series(data.map(d => d.consistency == null ? 0 : d.consistency), YC, 'rgb(163,123,255)', false);
-  // point markers (so a single session still shows)
-  const dot = (vals, yf, color) => vals.forEach((v, i) => {
-    ctx.beginPath(); ctx.arc(X(i), yf(v), 2.8, 0, Math.PI * 2);
-    ctx.fillStyle = color; ctx.fill();
-  });
-  dot(data.map(d => d.net), YW, 'rgb(74,222,128)');
-  dot(data.map(d => d.raw), YW, 'rgb(124,156,255)');
-  dot(data.map(d => d.consistency == null ? 0 : d.consistency), YC, 'rgb(163,123,255)');
-  // x labels
-  ctx.fillStyle = '#5b6474'; ctx.textAlign = 'center';
-  ctx.fillText('1', X(0), h - 8);
-  if (data.length > 1) ctx.fillText(String(data.length), X(data.length - 1), h - 8);
-}
-
-/* ================================================================
-   RESULTS DASHBOARD
-   ================================================================ */
-const MODE_LABEL = { ai: 'AI Drill', quotes: 'Real Quotes', code: 'Code Snippet', custom: 'Custom Text', drill: 'Practice Drill' };
-function statCard(v, l, cls) {
-  return '<div class="res-stat"><div class="v ' + (cls || '') + '">' + v + '</div><div class="l">' + l + '</div></div>';
-}
-function showResults(entry) {
-  $('#resMode').textContent = MODE_LABEL[entry.mode] || entry.mode;
-  $('#resStats').innerHTML =
-    statCard(entry.net, 'net wpm', 'accent') +
-    statCard(entry.raw, 'raw wpm') +
-    statCard(Math.round(entry.acc) + '%', 'accuracy', 'good') +
-    statCard(entry.consistency != null ? entry.consistency + '%' : '—', 'consistency') +
-    statCard(entry.seconds + 's', 'duration') +
-    statCard(entry.chars, 'characters') +
-    statCard(entry.errors, 'errors') +
-    statCard(settings.pacerWpm, 'ghost target');
-
-  buildHeatmapDom(); renderHeatmap();
-
-  const bg = sessionBigrams.length ? sessionBigrams : topEntries(telemetry.bigrams, 5, 3);
-  const maxBg = bg.length ? bg[0].avg : 1;
-  $('#bigramList').innerHTML = bg.length
-    ? bg.map(b => '<div class="trow"><span class="kk">' + escapeHtml(b.key) + '</span><span class="nm">' + (b.n || '') + ' hits</span><span class="grow"></span><span class="ms">' + Math.round(b.avg) + 'ms</span></div>').join('')
-    : '<p class="empty">Not enough data.</p>';
-
-  const tr = sessionTrans.length ? sessionTrans : topEntries(telemetry.transitions, 5, 3);
-  $('#transList').innerHTML = tr.length
-    ? tr.map(t => '<div class="trow"><span class="kk">' + escapeHtml(t.key.replace('>', ' → ')) + '</span><span class="grow"></span><span class="ms">' + Math.round(t.avg) + 'ms</span></div>').join('')
-    : '<p class="empty">Not enough data.</p>';
-
-  $('#resCoach').innerHTML = aiCoach ? escapeHtml(aiCoach) : autoCoach();
-
-  setTimeout(renderChart, 30);
-  openOverlay('results');
-}
-
-function exportJSON() {
-  const payload = {
-    app: 'Keyflux', exported: new Date().toISOString(),
-    settings: Object.assign({}, settings, { apiKey: undefined }),
-    history, telemetry
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'keyflux-stats-' + Date.now() + '.json';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast('Stats exported as JSON', 'good');
-}
-function resetStats() {
-  if (!confirm('Reset all Keyflux statistics? This clears your history, heatmap and bigram data. It cannot be undone.')) return;
-  history = []; telemetry = { keys: {}, bigrams: {}, transitions: {}, miss: {} };
-  persistHistory(); persistTelemetry();
-  renderCoachPanel();
-  toast('All statistics reset', 'good');
-}
-
-/* ================================================================
-   ZEN FOCUS
-   ================================================================ */
-function setZen(on, instant) {
-  const was = document.body.classList.contains('zen');
-  if (instant) document.body.style.transition = 'none';
-  document.body.classList.toggle('zen', on);
-  if (on) { document.body.classList.remove('reveal'); }
-  if (instant) { void document.body.offsetWidth; document.body.style.transition = ''; }
-  if (on !== was) $('#zenBtn').textContent = on ? '◐ Zen on' : '◐ Zen';
-}
-document.addEventListener('mousemove', e => {
-  if (!document.body.classList.contains('zen')) return;
-  const edge = 46;
-  if (e.clientX < edge || e.clientX > innerWidth - edge) document.body.classList.add('reveal');
-  else document.body.classList.remove('reveal');
-});
-
-/* ================================================================
-   OVERLAYS
-   ================================================================ */
-function openOverlay(id) { const el = document.getElementById(id); if (el) el.classList.add('open'); }
-function closeOverlay(id) { const el = document.getElementById(id); if (el) el.classList.remove('open'); }
-function closeAllOverlays() { $$('.overlay.open').forEach(o => o.classList.remove('open')); }
-document.addEventListener('click', e => { const c = e.target.closest('[data-close]'); if (c) closeOverlay(c.dataset.close); });
-document.addEventListener('mousedown', e => { if (e.target.classList && e.target.classList.contains('overlay')) closeOverlay(e.target.id); });
-
-/* ================================================================
-   COMMAND PALETTE
-   ================================================================ */
-const SOUND_LABEL = { off: 'Off', thocky: 'Thocky Mechanical', crisp: 'Crisp Tactile', bubble: 'Soft Bubble' };
-let palItems = [], palSel = 0;
-
-function buildCommands() {
-  const c = [];
-  c.push({ ic: '✦', title: 'AI Adaptive Drill', sub: 'Generate a live passage from your own weak spots', run() { closeAllOverlays(); generateDrill(); } });
-  c.push({ ic: '▲', title: 'Open Practice Lab', sub: 'Drills built from your weak keys and bigrams', run() { closeAllOverlays(); openLab(); } });
-  c.push({ ic: '⤴', title: 'Improvement roadmap', sub: 'Your prioritised, data-driven plan', run() { closeAllOverlays(); openRoadmap(); } });
-  c.push({ ic: '✦', title: 'Analyse my typing (AI)', sub: 'Deep OpenRouter analysis of your telemetry', run() { closeAllOverlays(); analyzeTyping(); } });
-  DRILLS.forEach(d => c.push({ ic: d.icon, title: 'Drill: ' + d.name, sub: d.blurb, run() { startDrillById(d.id); } }));
-  c.push({ ic: '❝', title: 'Switch to Real Quotes', sub: 'Realistic sentences and prose', run() { closeAllOverlays(); setMode('quotes'); } });
-  c.push({ ic: '{}', title: 'Switch to Code Snippets', sub: 'JavaScript / Python / SQL', run() { closeAllOverlays(); setMode('code'); } });
-  c.push({ ic: '✎', title: 'Custom text…', sub: 'Paste your own passage', run() { closeAllOverlays(); openPaste(); } });
-  c.push({ ic: '⟳', title: 'Restart test', sub: 'Fresh passage', run() { closeAllOverlays(); startTest(); } });
-  c.push({ ic: '◐', title: (document.body.classList.contains('zen') ? 'Disable' : 'Enable') + ' Zen Focus', sub: 'Fade the sidebars away', run() { closeAllOverlays(); setZen(!document.body.classList.contains('zen')); } });
-  c.push({ ic: '◧', title: (settings.strict && !settings.flow ? 'Disable' : 'Enable') + ' Strict Real-World Mode', sub: 'Backspace to fix typos', run() { settings.strict = !settings.strict; settings.flow = false; $('#flowToggle').checked = false; $('#strictToggle').checked = settings.strict; persistSettings(); updateEngineBadge(); closeAllOverlays(); toast('Strict mode ' + (settings.strict ? 'on' : 'off')); } });
-  c.push({ ic: '∞', title: (settings.flow ? 'Disable' : 'Enable') + ' Flow Mode', sub: 'Typos never block progress', run() { settings.flow = !settings.flow; $('#flowToggle').checked = settings.flow; persistSettings(); updateEngineBadge(); closeAllOverlays(); toast('Flow mode ' + (settings.flow ? 'on' : 'off')); } });
-  c.push({ ic: '▷', title: (settings.pacerOn ? 'Hide' : 'Show') + ' Ghost Pacer', run() { settings.pacerOn = !settings.pacerOn; $('#pacerToggle').checked = settings.pacerOn; persistSettings(); updatePacer(); closeAllOverlays(); } });
-  [80, 100, 120, 140].forEach(w => c.push({ ic: '▷', title: 'Ghost speed: ' + w + ' WPM', sub: 'Set the pace car', run() { settings.pacerWpm = w; $('#pacerRange').value = w; syncPacerLabels(); persistSettings(); updatePacer(); closeAllOverlays(); } }));
-  c.push({ ic: '♪', title: 'Sound: Off', run() { closeAllOverlays(); setSound('off'); } });
-  c.push({ ic: '♪', title: 'Sound: Thocky Mechanical', run() { closeAllOverlays(); setSound('thocky'); } });
-  c.push({ ic: '♪', title: 'Sound: Crisp Tactile', run() { closeAllOverlays(); setSound('crisp'); } });
-  c.push({ ic: '♪', title: 'Sound: Soft Bubble', run() { closeAllOverlays(); setSound('bubble'); } });
-  c.push({ ic: '✦', title: 'OpenRouter AI settings…', sub: 'Bring your own key', run() { closeAllOverlays(); openAiModal(); } });
-  c.push({ ic: '▤', title: 'Open analytics dashboard', run() { closeAllOverlays(); openDashboard(); } });
-  c.push({ ic: '⤓', title: 'Export stats (JSON)', run() { closeAllOverlays(); exportJSON(); } });
-  c.push({ ic: '↺', title: 'Reset all statistics', run() { closeAllOverlays(); resetStats(); } });
-  return c;
-}
-function openPalette() { openOverlay('palette'); const i = $('#paletteInput'); i.value = ''; renderPalette(''); setTimeout(() => i.focus(), 30); }
-function renderPalette(q) {
-  const all = buildCommands();
-  palItems = q ? all.filter(c => (c.title + ' ' + (c.sub || '')).toLowerCase().includes(q.toLowerCase())) : all;
-  palSel = 0; drawPal();
-}
-function drawPal() {
-  const list = $('#paletteList');
-  if (!palItems.length) { list.innerHTML = '<div class="pal-empty">No matching commands</div>'; return; }
-  list.innerHTML = palItems.map((c, i) =>
-    '<div class="pal-item' + (i === palSel ? ' sel' : '') + '" data-i="' + i + '">' +
-    '<span class="ic">' + escapeHtml(c.ic) + '</span><span class="tx"><b>' + escapeHtml(c.title) + '</b>' +
-    (c.sub ? '<span>' + escapeHtml(c.sub) + '</span>' : '') + '</span></div>').join('');
-  const sel = list.querySelector('.pal-item.sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
-}
-function runPalItem(i) { const c = palItems[i]; if (c) c.run(); }
-function handlePaletteKeys(e) {
-  if (e.key === 'ArrowDown') { e.preventDefault(); palSel = Math.min(palSel + 1, palItems.length - 1); drawPal(); }
-  else if (e.key === 'ArrowUp') { e.preventDefault(); palSel = Math.max(palSel - 1, 0); drawPal(); }
-  else if (e.key === 'Enter') { e.preventDefault(); runPalItem(palSel); }
-  else if (e.key === 'Escape') { e.preventDefault(); closeOverlay('palette'); }
-}
-$('#paletteList').addEventListener('click', e => { const it = e.target.closest('.pal-item'); if (it) runPalItem(Number(it.dataset.i)); });
-$('#paletteInput').addEventListener('input', e => renderPalette(e.target.value));
-
-/* ================================================================
-   OPENROUTER — Bring Your Own Key
-   ================================================================ */
-async function callOpenRouter(messages, opts) {
-  opts = opts || {};
-  if (!settings.apiKey) throw new Error('No OpenRouter API key set');
-  const body = { model: settings.model || 'deepseek/deepseek-chat', messages, temperature: opts.temperature != null ? opts.temperature : 0.85 };
-  if (opts.json) body.response_format = { type: 'json_object' };
-  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer ' + settings.apiKey,
-      'HTTP-Referer': (location.origin && location.origin !== 'null') ? location.origin : 'https://keyflux.local',
-      'X-Title': 'Keyflux'
-    },
-    body: JSON.stringify(body)
-  });
-  if (!res.ok) {
-    let msg = res.status + ' ' + res.statusText;
-    try { const j = await res.json(); if (j.error && j.error.message) msg = j.error.message; } catch (e) {}
-    throw new Error(msg);
-  }
-  const json = await res.json();
-  const content = json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content;
-  if (!content) throw new Error('Model returned an empty response');
-  return content;
-}
-function parseJsonLoose(s) {
-  s = String(s).trim();
-  const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/i); if (fence) s = fence[1].trim();
-  try { return JSON.parse(s); } catch (e) {}
-  const first = s.indexOf('{'), last = s.lastIndexOf('}');
-  if (first >= 0 && last > first) { try { return JSON.parse(s.slice(first, last + 1)); } catch (e) {} }
-  return null;
-}
-
-const DRILL_SYSTEM =
-  'You are an elite typing coach for competitive typists who already hit 70+ WPM and want to break 100 WPM. ' +
-  'You are given the user\'s weak bigrams, missed characters, current WPM and accuracy. ' +
-  'Respond with ONLY a single valid JSON object, no prose, no markdown, using exactly these keys: ' +
-  '"text" — a realistic, engaging 40 to 50 word paragraph with natural capitalization and punctuation, densely packed with words containing the user\'s exact weak bigrams and missed keys; make it read like real prose, never a word list, never repeat the same word; ' +
-  '"coachFeedback" — a sharp, two-sentence, data-driven insight naming what caused the slowdown and how to lock in for the next round; ' +
-  '"focusDrillLabel" — a short tag like "Targeting: br / th / shift-keys". ' +
-  'Keep "text" under 50 words and free of quotation marks.';
-
-async function generateDrill() {
-  if (!settings.apiKey) {
-    toast('Add your OpenRouter key for the live AI coach — showing the offline library meanwhile.', 'bad');
-    setMode('ai'); aiPassage = null; aiCoach = null; aiLabel = null; startTest('ai'); openAiModal(); return;
-  }
-  const btn = $('#genDrillBtn'); const old = btn.innerHTML;
-  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Building your drill…';
-  try {
-    const last = history[history.length - 1] || {};
-    const payload = {
-      currentWPM: last.net || 0,
-      accuracy: Math.round(last.acc != null ? last.acc : 100),
-      targetWPM: settings.pacerWpm,
-      slowestBigrams: topEntries(telemetry.bigrams, 5, 2).map(b => b.key),
-      missedCharacters: topMissed(5).map(m => m.key),
-      weakKeys: topErrorKeys(5).map(k => k.key)
-    };
-    const raw = await callOpenRouter([
-      { role: 'system', content: DRILL_SYSTEM },
-      { role: 'user', content: 'Here is my typing telemetry as JSON:\n' + JSON.stringify(payload) }
-    ], { json: true, temperature: 0.9 });
-    const data = parseJsonLoose(raw);
-    if (!data || !data.text) throw new Error('Model did not return the expected JSON shape');
-    aiPassage = String(data.text).replace(/[""]/g, '').replace(/\s+/g, ' ').trim();
-    aiCoach = data.coachFeedback ? String(data.coachFeedback) : null;
-    aiLabel = data.focusDrillLabel ? String(data.focusDrillLabel) : null;
-    settings.mode = 'ai'; persistSettings();
-    $$('#modeSeg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'ai'));
-    startTest('ai');
-    renderCoachPanel();
-    toast('Adaptive drill ready ✦', 'good');
-  } catch (err) {
-    toast('AI coach error: ' + err.message, 'bad');
-  } finally {
-    btn.disabled = false; btn.innerHTML = old;
-  }
-}
-
-/* ---------------------------------------------------------------- AI modal */
-function updateKeyState() {
-  const has = !!settings.apiKey;
-  $('#aiKeyState').innerHTML = 'Key status: <b>' + (has ? 'set' : 'not set') + '</b>' + (has ? ' — the live AI coach is active.' : ' — the offline library is active.');
-  $('#aiStatus').innerHTML = has
-    ? 'Live coach ready on <b>' + escapeHtml(settings.model) + '</b>.'
-    : 'No API key set — using the built-in offline library.';
-}
-function openAiModal() {
-  $('#apiKeyInput').value = settings.apiKey || '';
-  $('#modelInput').value = settings.model || 'deepseek/deepseek-chat';
-  updateKeyState(); openOverlay('aiModal');
-}
-function saveAiSettings() {
-  settings.apiKey = $('#apiKeyInput').value.trim();
-  settings.model = ($('#modelInput').value.trim() || 'deepseek/deepseek-chat');
-  persistSettings(); updateKeyState(); renderCoachPanel(); closeOverlay('aiModal');
-  toast(settings.apiKey ? 'OpenRouter key saved locally' : 'Key cleared', 'good');
-}
-async function testConnection() {
-  const btn = $('#testKeyBtn'); const old = btn.textContent; btn.disabled = true; btn.textContent = 'Testing…';
-  const savedKey = settings.apiKey, savedModel = settings.model;
-  settings.apiKey = $('#apiKeyInput').value.trim() || settings.apiKey;
-  settings.model = $('#modelInput').value.trim() || settings.model;
-  try {
-    const out = await callOpenRouter([{ role: 'user', content: 'Reply with the single word: ready' }], { temperature: 0 });
-    toast('Connected — model replied "' + out.trim().slice(0, 20) + '"', 'good');
-  } catch (err) {
-    toast('Connection failed: ' + err.message, 'bad');
-    settings.apiKey = savedKey; settings.model = savedModel;
-  } finally { btn.disabled = false; btn.textContent = old; }
-}
-
-/* ---------------------------------------------------------------- paste modal */
-function openPaste() { $('#pasteArea').value = settings.customText || ''; openOverlay('pasteModal'); setTimeout(() => $('#pasteArea').focus(), 30); }
-function usePasted() {
-  const t = $('#pasteArea').value.trim();
-  if (!t) { toast('Paste some text first', 'bad'); return; }
-  settings.customText = t; persistSettings(); closeOverlay('pasteModal'); setMode('custom');
-  toast('Custom text loaded', 'good');
-}
-
-/* ================================================================
-   PRACTICE LAB — drills generated from your own weak spots
-   ================================================================ */
-const COMMON_WORDS = (
-"the of and to in a is that it for on with as at by this be from or have an not but what all were we when your can said there use each which she do how their " +
-"if will up other about out many then them these so some her would make like him into time has look two more write go see number no way could people my than first " +
-"water been call who its now find long down day did get come made may part over new sound take only little work know place year live me back give most very after " +
-"thing our just name good sentence man think say great where help through much before line right too mean old any same tell boy follow came want show also around " +
-"form three small set put end does another well large must big even such because turn here why ask went men read need land different home us move try kind hand " +
-"picture again change off play spell air away animal house point page letter mother answer found study still learn should world high every near add food between " +
-"own below country plant last school father keep tree never start city earth eye light thought head under story saw left few while along might close something seem " +
-"next hard open example begin life always those both paper together got group often run important until children side feet car mile night walk white sea began grow " +
-"took river four carry state once book hear stop without second later miss idea enough eat face watch far really almost let above girl sometimes mountains cut young " +
-"talk soon list song being leave family order money story young word deep love rain warm light clean quiet strong bright silver shadow garden winter summer morning "
-).split(/\s+/);
-
-const HOME_ROW_TEXT = "asdf jkl; asdf jkl; sad dad lad fad had lash gash half dash sash flag glad salad glass adds asks fall hall gall shall flash";
-const NUM_SYM_TEXT = "42 + 17 = 59; 108 / 4 = 27; 3.14 and 2.71; $450 at 12% off; 7:30 pm; #404 #500; a@b.com; cost_price = base * 1.08; 1st 2nd 3rd 4th; 50/50 odds;";
-const CAP_TEXT = "On Monday, Alice met Brian in London. They planned a trip to Paris in August. Dr. Chen and Mrs. Alvarez flew to Tokyo on Friday. In March, the Berlin office hired Sofia and Nathan.";
-const PUNCT_TEXT = "First, warm up slowly; then, push harder. Accuracy matters, speed follows, and rhythm ties them together. Breathe. Relax your shoulders, keep your wrists light, and let the keystrokes flow, steadily and evenly.";
-
-const FINGER_NAME = { 'L-pinky': 'left pinky', 'L-ring': 'left ring', 'L-middle': 'left middle', 'L-index': 'left index', 'R-index': 'right index', 'R-middle': 'right middle', 'R-ring': 'right ring', 'R-pinky': 'right pinky', 'Thumb': 'thumb' };
-
-const WORD_BANK = (function () {
-  const set = new Set(COMMON_WORDS.filter(w => w.length >= 3));
-  const addText = t => t.toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/)
-    .forEach(w => { if (w.length >= 3 && w.length <= 13) set.add(w); });
-  QUOTES.forEach(addText); CODE.forEach(addText);
-  return Array.from(set);
-})();
-
-function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-function wordsContaining(letters) { const s = new Set(letters); return WORD_BANK.filter(w => { for (const ch of w) { if (s.has(ch)) return true; } return false; }); }
-function wordsWithBigram(bg) { return WORD_BANK.filter(w => w.indexOf(bg) >= 0); }
-function asDrill(words, count) {
-  if (!words || !words.length) return null;
-  const pool = words.slice(), out = [];
-  while (out.length < count) { shuffle(pool); for (let i = 0; i < pool.length && out.length < count; i++) out.push(pool[i]); }
-  const lines = []; for (let k = 0; k < out.length; k += 12) lines.push(out.slice(k, k + 12).join(' '));
-  return lines.join('\n');
-}
-function weakestKeys(n) {
-  const score = {};
-  topErrorKeys(8).forEach(k => { score[k.key] = (score[k.key] || 0) + k.rate * 120; });
-  topEntries(telemetry.keys, 10, 4).forEach(k => { score[k.key] = (score[k.key] || 0) + k.avg / 35; });
-  topMissed(6).forEach(m => { score[m.key] = (score[m.key] || 0) + m.n * 3; });
-  return Object.keys(score).filter(k => /^[a-z]$/.test(k)).sort((a, b) => score[b] - score[a]).slice(0, n);
-}
-function slowBigrams(n) { return topEntries(telemetry.bigrams, n, 3).map(x => x.key).filter(k => /^[a-z]{2}$/.test(k)); }
-function weakestFinger() {
-  const agg = {}, keys = telemetry.keys || {};
-  for (const k in keys) {
-    const f = fingerOf(k); if (!f) continue;
-    const v = keys[k]; if ((v.n || 0) < 4) continue;
-    const c = agg[f] || (agg[f] = { n: 0, err: 0, sum: 0 });
-    c.n += v.n; c.err += (v.err || 0); c.sum += (v.sum || 0);
-  }
-  const arr = Object.keys(agg).map(f => ({ f: f, rate: agg[f].err / agg[f].n, avg: agg[f].sum / agg[f].n }));
-  arr.sort((a, b) => (b.rate * 120 + b.avg / 35) - (a.rate * 120 + a.avg / 35));
-  return arr[0] || null;
-}
-function fingerChars(f) { return Object.keys(FINGER).filter(c => FINGER[c] === f && /[a-z]/.test(c)); }
-
-const DRILLS = [
-  { id: 'weakkeys', icon: '✕', name: 'Weak-key words', blurb: 'Words built from the individual keys you miss and type slowest.',
-    available: () => weakestKeys(2).length >= 2,
-    build: () => { const k = weakestKeys(6); const t = asDrill(wordsContaining(k), 48); return t ? { text: t, label: 'Targeting keys: ' + k.join(' ') } : null; } },
-  { id: 'bigrams', icon: '◔', name: 'Slow-bigram hammer', blurb: 'Reps packed with the two-letter transitions that cost you the most milliseconds.',
-    available: () => slowBigrams(1).length >= 1,
-    build: () => { const b = slowBigrams(5), words = []; b.forEach(g => wordsWithBigram(g).forEach(w => words.push(w)));
-      const t = asDrill(Array.from(new Set(words)), 48); return t ? { text: t, label: 'Targeting bigrams: ' + b.join(' ') } : null; } },
-  { id: 'finger', icon: '☞', name: 'Weak-finger drill', blurb: 'Hammer the finger with the worst accuracy and latency across every key it owns.',
-    available: () => !!weakestFinger(),
-    build: () => { const wf = weakestFinger(); if (!wf) return null; const chars = fingerChars(wf.f); const t = asDrill(wordsContaining(chars), 48);
-      return t ? { text: t, label: 'Targeting: ' + (FINGER_NAME[wf.f] || wf.f) + ' (' + chars.join(' ') + ')' } : null; } },
-  { id: 'homerow', icon: '⌂', name: 'Home-row fundamentals', blurb: 'Lock your fingers to the home row and rebuild clean, automatic motion.',
-    available: () => true, build: () => ({ text: HOME_ROW_TEXT, label: 'Home-row fundamentals' }) },
-  { id: 'numbers', icon: '#', name: 'Numbers & symbols', blurb: 'Digits, operators and shift-symbols — the usual weak spot for fast typists.',
-    available: () => true, build: () => ({ text: NUM_SYM_TEXT, label: 'Numbers & symbols' }) },
-  { id: 'common', icon: '☰', name: 'Common-word sprint', blurb: 'The most frequent English words, back to back, for raw speed.',
-    available: () => true, build: () => { const t = asDrill(COMMON_WORDS.slice(0, 150), 50); return t ? { text: t, label: 'Common-word sprint' } : null; } },
-  { id: 'capitals', icon: 'A', name: 'Capitals & shift', blurb: 'Proper nouns and sentence starts — trains shift-key timing and pinky reach.',
-    available: () => true, build: () => ({ text: CAP_TEXT, label: 'Capitals & shift' }) },
-  { id: 'punctuation', icon: ',', name: 'Punctuation & rhythm', blurb: 'Commas, semicolons and steady pacing without breaking stride.',
-    available: () => true, build: () => ({ text: PUNCT_TEXT, label: 'Punctuation & rhythm' }) }
-];
-function drillById(id) { return DRILLS.filter(d => d.id === id)[0] || null; }
-function recommendedDrills() {
-  const out = [];
-  if (weakestKeys(2).length >= 2) out.push({ id: 'weakkeys' });
-  if (slowBigrams(2).length >= 1) out.push({ id: 'bigrams' });
-  const wf = weakestFinger();
-  if (out.length < 3 && wf && (wf.rate > 0.03 || wf.avg > 180)) out.push({ id: 'finger' });
-  if (!out.length) out.push({ id: 'homerow' });
-  return out.slice(0, 3);
-}
-function renderRecommendations() {
-  const host = document.getElementById('recDrills'); if (!host) return;
-  const rec = recommendedDrills();
-  host.innerHTML = rec.map(r => { const d = drillById(r.id); if (!d) return '';
-    return '<span class="rec-pill" data-drill="' + d.id + '"><span class="ico">' + escapeHtml(d.icon) + '</span>' + escapeHtml(d.name) + '</span>';
-  }).join('');
-}
-function openLab() { renderLab(); openOverlay('labModal'); }
-function renderLab() {
-  const host = document.getElementById('labGrid'); if (!host) return;
-  const rec = recommendedDrills().map(r => r.id);
-  host.innerHTML = DRILLS.map(d => {
-    const ok = !!d.available();
-    return '<div class="lab-card' + (ok ? '' : ' na') + '">' +
-      '<div class="lab-head"><span class="ico">' + escapeHtml(d.icon) + '</span><b>' + escapeHtml(d.name) + '</b>' +
-      (rec.indexOf(d.id) >= 0 ? '<span class="badge violet">recommended</span>' : '') + '</div>' +
-      '<p class="why">' + escapeHtml(d.blurb) + '</p>' +
-      '<button class="btn ' + (ok ? 'primary' : '') + ' sm" data-drill="' + d.id + '"' + (ok ? '' : ' disabled') + '>' +
-      (ok ? 'Start drill' : 'Finish a test to unlock') + '</button></div>';
-  }).join('');
-}
-function startDrillById(id) {
-  const d = drillById(id); if (!d) return;
-  const built = d.build();
-  if (!built || !built.text) { toast('Not enough data for that drill yet — finish a test first.', 'bad'); return; }
-  drillText = built.text; drillLabel = built.label;
-  closeAllOverlays();
-  settings.mode = 'drill'; persistSettings();
-  $$('#modeSeg .seg-btn').forEach(b => b.classList.remove('active'));
-  startTest('drill');
-  toast('Drill loaded · ' + built.label, 'good');
-}
-
-/* ================================================================
-   IMPROVEMENT ROADMAP — prioritised, data-driven
-   ================================================================ */
-function computeRoadmap() {
-  const recent = history.slice(-5);
-  const last = history[history.length - 1] || null;
-
-  if (!last) {
-    return {
-      haveData: false, level: 'Foundation',
-      headline: 'No sessions logged yet — here is the universal path to 100+ WPM. Run a few tests and this roadmap re-writes itself around your real weak spots.',
-      metrics: [],
-      steps: [
-        { phase: 'Week 1', title: 'Build a rock-solid home row', focus: 'Muscle memory', drillId: 'homerow', target: '100% accuracy at home-row pace', why: 'Speed is a by-product of accuracy. Anchor your fingers on a s d f and j k l ; and stop looking down — every later gain compounds on this.' },
-        { phase: 'Week 1–2', title: 'Common-word sprint', focus: 'Raw speed', drillId: 'common', target: '+8 WPM on common words', why: 'Around 100 words make up half of everything you type. Automating them raises your floor without touching your ceiling.' },
-        { phase: 'Week 2–3', title: 'Punctuation & rhythm', focus: 'Consistency', drillId: 'punctuation', target: 'Consistency ≥ 75%', why: 'Most speed is lost at commas, capitals and word boundaries. Smooth rhythm beats raw bursts every time.' },
-        { phase: 'Week 3+', title: 'Race the ghost pacer', focus: 'Speed under pressure', drillId: null, target: 'Hold the ghost target for a full test', why: 'Turn on the ghost pacer and set it 10 WPM above your comfort zone. Hold the pace instead of spiking and crashing.' }
-      ]
-    };
-  }
-
-  const sum = (k) => recent.reduce((a, b) => a + (b[k] || 0), 0);
-  const avgAcc = sum('acc') / recent.length;
-  const bestNet = Math.max.apply(null, recent.map(r => r.net));
-  const consVals = recent.map(r => r.consistency).filter(v => v != null);
-  const avgCons = consVals.length ? consVals.reduce((a, b) => a + b, 0) / consVals.length : null;
-  const errKeys = topErrorKeys(5);
-  const bigs = slowBigrams(5);
-  const wk = weakestKeys(3);
-  const wf = weakestFinger();
-  const gap = Math.round(settings.pacerWpm - bestNet);
-  const steps = [];
-
-  if (avgAcc < 97 || errKeys.length) {
-    steps.push({ phase: 'Priority 1', title: 'Seal the accuracy leaks', focus: 'Accuracy', drillId: errKeys.length ? 'weakkeys' : 'common', target: 'Push accuracy to 97%+',
-      why: 'You average ' + avgAcc.toFixed(1) + '% over your last ' + recent.length + ' sessions.' +
-        (errKeys.length ? ' The keys ' + errKeys.slice(0, 3).map(k => k.key).join(', ') + ' drive most of the errors.' : '') +
-        ' Each error costs roughly 2–3× a clean keystroke, so accuracy is the fastest WPM you can buy.' });
-  }
-  if (wk.length >= 2) {
-    steps.push({ phase: 'Priority ' + (steps.length + 1), title: 'Re-train your slowest keys', focus: 'Weak keys', drillId: 'weakkeys',
-      target: 'Cut average latency on ' + wk.join(', ') + ' by ~20%',
-      why: 'These keys carry the highest error rate and longest dwell time in your telemetry. Targeted repetition is the only thing that moves them.' });
-  }
-  if (bigs.length) {
-    steps.push({ phase: 'Priority ' + (steps.length + 1), title: 'Hammer the slow bigrams', focus: 'Transitions', drillId: 'bigrams',
-      target: 'Bring ' + bigs.slice(0, 3).join(', ') + ' under 140 ms',
-      why: 'Typing is a chain of two-letter transitions. Yours — ' + bigs.slice(0, 3).join(', ') + ' — set the ceiling for every word that contains them.' });
-  }
-  if (wf && (wf.rate > 0.03 || wf.avg > 180)) {
-    steps.push({ phase: 'Priority ' + (steps.length + 1), title: 'Fix the ' + (FINGER_NAME[wf.f] || 'weak finger'), focus: 'Ergonomics', drillId: 'finger',
-      target: 'Errors on ' + (FINGER_NAME[wf.f] || wf.f) + ' under 3%',
-      why: 'Your ' + (FINGER_NAME[wf.f] || wf.f) + ' runs at ' + Math.round(wf.rate * 100) + '% error rate and ' + Math.round(wf.avg) + ' ms average latency — worse than every other finger.' });
-  }
-  if (avgCons == null || avgCons < 78) {
-    steps.push({ phase: 'Priority ' + (steps.length + 1), title: 'Smooth out your rhythm', focus: 'Consistency', drillId: 'punctuation', target: 'Consistency ≥ 80%',
-      why: avgCons == null ? 'Log a few full tests so consistency can be measured, then aim to type every second at a similar speed instead of bursting and stalling.'
-        : 'Your consistency is ' + Math.round(avgCons) + '%. Uneven typing shows up as stumbles at word boundaries — even pacing separates 80 WPM from 100.' });
-  }
-  steps.push({ phase: 'Priority ' + (steps.length + 1), title: gap > 0 ? 'Close the ' + gap + ' WPM gap' : 'Raise the ceiling', focus: 'Speed', drillId: 'common',
-    target: gap > 0 ? 'Hold ' + settings.pacerWpm + ' WPM for a full test' : 'Set the ghost to ' + (settings.pacerWpm + 10) + ' WPM',
-    why: 'Your best recent net is ' + bestNet + ' WPM against a ' + settings.pacerWpm + ' WPM ghost. Short sprints on common words, then holding the ghost, convert raw speed into sustainable speed.' });
-
-  return {
-    haveData: true,
-    level: bestNet >= 100 ? 'Breakthrough' : bestNet >= 85 ? 'Advanced' : bestNet >= 70 ? 'Intermediate' : 'Building up',
-    headline: 'Built from your last ' + recent.length + ' sessions — best recent net ' + bestNet + ' WPM at ' + avgAcc.toFixed(1) + '% accuracy' +
-      (avgCons != null ? ' and ' + Math.round(avgCons) + '% consistency' : '') + '.',
-    metrics: [
-      { v: bestNet + '', l: 'best recent wpm', cls: 'accent' },
-      { v: avgAcc.toFixed(1) + '%', l: 'avg accuracy', cls: avgAcc >= 97 ? 'good' : '' },
-      { v: (avgCons != null ? Math.round(avgCons) + '%' : '—'), l: 'consistency', cls: '' },
-      { v: settings.pacerWpm + '', l: 'ghost target', cls: '' }
-    ],
-    steps: steps.slice(0, 6)
-  };
-}
-function renderRoadmap() {
-  const rm = computeRoadmap();
-  const host = document.getElementById('roadmapBody'); if (!host) return;
-  let html = '';
-  html += '<div class="rm-top"><span class="badge violet">' + escapeHtml(rm.level) + '</span>' +
-    '<span class="rm-phase">' + (rm.haveData ? 'data-driven plan' : 'starter plan') + '</span></div>' +
-    '<p class="modal-sub" style="margin-top:4px">' + escapeHtml(rm.headline) + '</p>';
-  if (rm.metrics.length) html += '<div class="rm-metrics">' + rm.metrics.map(m => statCard(m.v, m.l, m.cls)).join('') + '</div>';
-  html += '<div class="rm-timeline">' + rm.steps.map((s, i) => {
-    const d = s.drillId ? drillById(s.drillId) : null;
-    return '<div class="rm-step"><div class="rm-num">' + (i + 1) + '</div><div class="rm-body">' +
-      '<h5>' + escapeHtml(s.title) + '</h5>' +
-      '<p class="rm-why">' + escapeHtml(s.why) + '</p>' +
-      '<div class="rm-chips"><span class="rm-phase">' + escapeHtml(s.phase) + '</span>' +
-      '<span class="chip acc">' + escapeHtml(s.focus) + '</span>' +
-      '<span class="chip"><span class="k" style="color:var(--text-faint)">target</span> ' + escapeHtml(s.target) + '</span>' +
-      (d ? '<button class="btn sm" data-drill="' + d.id + '">' + escapeHtml(d.icon) + ' Start drill</button>' : '') +
-      '</div></div></div>';
-  }).join('') + '</div><div id="aiPlanHost"></div>';
-  host.innerHTML = html;
-}
-function openRoadmap() { renderRoadmap(); openOverlay('roadmapModal'); }
-
-/* ================================================================
-   AI DEEP ANALYSIS — full-telemetry improvement plan
-   ================================================================ */
-const PLAN_SYSTEM =
-  'You are an elite typing coach for competitive typists who already hit 70+ WPM and want to break 100 WPM. ' +
-  'You receive the user\'s typing telemetry as JSON (WPM, accuracy, consistency, slowest bigrams, missed characters, worst finger transitions, weak keys, recent trend). ' +
-  'Respond with ONLY a single valid JSON object, no prose, no markdown, using exactly these keys: ' +
-  '"summary" — a blunt two-sentence assessment of where they stand and the single biggest lever; ' +
-  '"strengths" — array of 2-3 short strings; ' +
-  '"weaknesses" — array of 2-4 short strings naming the exact keys, bigrams or fingers that cost them; ' +
-  '"roadmap" — array of 3-5 objects, each { "title": short step name, "focus": 1-3 words, "why": one sentence citing the data that drives it, "drill": concrete 3-8 word instruction }; ' +
-  '"weeklyPlan" — one sentence on how to spread this across a week. ' +
-  'Be specific and reference the actual keys and numbers you were given.';
-
-function aiPayload() {
-  const last = history[history.length - 1] || {};
-  return {
-    currentWPM: last.net || 0,
-    accuracy: Math.round(last.acc != null ? last.acc : 100),
-    consistency: last.consistency != null ? last.consistency : null,
-    targetWPM: settings.pacerWpm,
-    sessionsLogged: history.length,
-    recentNetWPM: history.slice(-8).map(h => h.net),
-    slowestBigrams: topEntries(telemetry.bigrams, 6, 2).map(b => ({ bigram: b.key, ms: Math.round(b.avg) })),
-    missedCharacters: topMissed(6).map(m => m.key),
-    worstTransitions: topEntries(telemetry.transitions, 5, 2).map(t => ({ pair: t.key, ms: Math.round(t.avg) })),
-    weakKeys: topErrorKeys(6).map(k => ({ key: k.key, errorRate: Math.round(k.rate * 100) + '%', ms: Math.round(k.avg) }))
-  };
-}
-async function analyzeTyping() {
-  if (!settings.apiKey) {
-    toast('Add your OpenRouter key for a deep AI analysis — showing the offline roadmap meanwhile.', 'bad');
-    if (!document.getElementById('roadmapModal').classList.contains('open')) openRoadmap();
-    openAiModal(); return;
-  }
-  if (!document.getElementById('roadmapModal').classList.contains('open')) openRoadmap();
-  const host = document.getElementById('aiPlanHost');
-  if (host) host.innerHTML = '<div class="ai-plan"><h5>✦ Deep AI analysis</h5><p>Reading your telemetry…</p></div>';
-  try {
-    const raw = await callOpenRouter([
-      { role: 'system', content: PLAN_SYSTEM },
-      { role: 'user', content: 'My typing telemetry as JSON:\n' + JSON.stringify(aiPayload()) }
-    ], { json: true, temperature: 0.7 });
-    const data = parseJsonLoose(raw);
-    if (!data) throw new Error('Model did not return the expected JSON shape');
-    renderAiPlan(data);
-    toast('Deep AI analysis ready ✦', 'good');
-  } catch (err) {
-    if (host) host.innerHTML = '<div class="ai-plan"><h5>✦ Deep AI analysis</h5><p>Could not reach the model: ' + escapeHtml(err.message) + '</p></div>';
-    toast('AI analysis failed: ' + err.message, 'bad');
-  }
-}
-function renderAiPlan(data) {
-  const host = document.getElementById('aiPlanHost'); if (!host) return;
-  const arr = a => Array.isArray(a) ? a : [];
-  const lis = a => arr(a).map(x => '<li>' + escapeHtml(typeof x === 'string' ? x : JSON.stringify(x)) + '</li>').join('');
-  let html = '<div class="ai-plan"><h5>✦ Deep AI analysis</h5>';
-  if (data.summary) html += '<p>' + escapeHtml(data.summary) + '</p>';
-  if (arr(data.strengths).length) html += '<div class="ai-sub">Strengths</div><ul class="ai-list">' + lis(data.strengths) + '</ul>';
-  if (arr(data.weaknesses).length) html += '<div class="ai-sub">What is costing you</div><ul class="ai-list">' + lis(data.weaknesses) + '</ul>';
-  const steps = arr(data.roadmap);
-  if (steps.length) html += '<div class="ai-sub">AI roadmap</div>' + steps.map(s => {
-    if (typeof s === 'string') return '<p>' + escapeHtml(s) + '</p>';
-    const t = s.title ? '<b>' + escapeHtml(s.title) + '</b>' : '';
-    const f = s.focus ? ' <span class="chip acc">' + escapeHtml(s.focus) + '</span>' : '';
-    return '<p>' + t + f + (s.why ? '<br>' + escapeHtml(s.why) : '') +
-      (s.drill ? '<br><span style="color:var(--text-faint)">Do:</span> ' + escapeHtml(s.drill) : '') + '</p>';
-  }).join('');
-  if (data.weeklyPlan) html += '<div class="ai-sub">This week</div><p>' + escapeHtml(data.weeklyPlan) + '</p>';
-  html += '</div>';
-  host.innerHTML = html;
-}
-
-/* ================================================================
-   MODE / SETTINGS WIRING
-   ================================================================ */
-function setMode(mode) {
-  settings.mode = mode; persistSettings();
-  $$('#modeSeg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
-  if (mode === 'custom' && !settings.customText) { openPaste(); return; }
-  startTest(mode);
-}
-function setSound(p) {
-  settings.sound = p; persistSettings();
-  $('#soundSelect').value = p;
-  updateSoundQuick();
-  if (p !== 'off') { Sound.init(); Sound.key(true); }
-}
-function updateSoundQuick() { $('#soundQuickLabel').textContent = (SOUND_LABEL[settings.sound] || 'Off').split(' ')[0]; }
-function syncPacerLabels() {
-  $('#pacerVal').textContent = settings.pacerWpm + ' WPM';
-  $('#pacerMetaTarget').textContent = settings.pacerWpm + ' WPM';
-  $('#pacerRange').value = settings.pacerWpm;
-}
-function openDashboard() {
-  if (!history.length) {
-    buildHeatmapDom(); renderHeatmap();
-    $('#resMode').textContent = 'No sessions yet';
-    $('#resStats').innerHTML = statCard(0, 'net wpm') + statCard('—', 'accuracy') + statCard(settings.pacerWpm, 'ghost target');
-    $('#bigramList').innerHTML = '<p class="empty">Finish a test to fill this in.</p>';
-    $('#transList').innerHTML = '<p class="empty">Finish a test to fill this in.</p>';
-    $('#resCoach').innerHTML = autoCoach();
-    setTimeout(renderChart, 30); openOverlay('results'); return;
-  }
-  showResults(history[history.length - 1]);
-}
-function wireUI() {
-  $$('#modeSeg .seg-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
-
-  $('#strictToggle').addEventListener('change', e => { settings.strict = e.target.checked; if (e.target.checked) { settings.flow = false; $('#flowToggle').checked = false; } persistSettings(); updateEngineBadge(); });
-  $('#flowToggle').addEventListener('change', e => { settings.flow = e.target.checked; if (e.target.checked) { settings.strict = false; $('#strictToggle').checked = false; } persistSettings(); updateEngineBadge(); });
-  $('#zenAutoToggle').addEventListener('change', e => { settings.zenAuto = e.target.checked; persistSettings(); });
-  $('#pacerToggle').addEventListener('change', e => { settings.pacerOn = e.target.checked; persistSettings(); updatePacer(); });
-  $('#pacerRange').addEventListener('input', e => { settings.pacerWpm = Number(e.target.value); syncPacerLabels(); persistSettings(); updatePacer(); });
-  $('#soundSelect').addEventListener('change', e => setSound(e.target.value));
-  $('#soundQuick').addEventListener('click', () => { const order = ['off', 'thocky', 'crisp', 'bubble']; setSound(order[(order.indexOf(settings.sound) + 1) % order.length]); });
-  $('#volRange').addEventListener('input', e => { const v = Number(e.target.value) / 100; Sound.setVolume(v); $('#volVal').textContent = e.target.value + '%'; persistSettings(); });
-  $('#errChime').addEventListener('change', e => { settings.errChime = e.target.checked; persistSettings(); });
-  $('#paceChime').addEventListener('change', e => { settings.paceChime = e.target.checked; persistSettings(); });
-
-  $('#genDrillBtn').addEventListener('click', generateDrill);
-  $('#aiAnalyzeBtn').addEventListener('click', analyzeTyping);
-  $('#aiSettingsBtn').addEventListener('click', openAiModal);
-  $('#aiBtn').addEventListener('click', openAiModal);
-  $('#paletteBtn').addEventListener('click', openPalette);
-  $('#dashBtn').addEventListener('click', openDashboard);
-  $('#labBtn').addEventListener('click', openLab);
-  $('#openLabBtn').addEventListener('click', openLab);
-  $('#openRoadmapBtn').addEventListener('click', openRoadmap);
-  $('#labRoadmapBtn').addEventListener('click', () => { closeAllOverlays(); openRoadmap(); });
-  $('#planLabBtn').addEventListener('click', () => { closeAllOverlays(); openLab(); });
-  $('#planAnalyzeBtn').addEventListener('click', analyzeTyping);
-  document.addEventListener('click', e => { const t = e.target.closest('[data-drill]'); if (t) startDrillById(t.getAttribute('data-drill')); });
-  $('#zenBtn').addEventListener('click', () => setZen(!document.body.classList.contains('zen')));
-  $('#zenExitBtn').addEventListener('click', () => setZen(false));
-
-  $('#toggleKeyBtn').addEventListener('click', () => { const inp = $('#apiKeyInput'); const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; $('#toggleKeyBtn').textContent = show ? 'Hide' : 'Show'; });
-  $$('#aiModal [data-model]').forEach(b => b.addEventListener('click', () => { $('#modelInput').value = b.dataset.model; }));
-  $('#saveAiBtn').addEventListener('click', saveAiSettings);
-  $('#clearKeyBtn').addEventListener('click', () => { settings.apiKey = ''; $('#apiKeyInput').value = ''; persistSettings(); updateKeyState(); toast('Key removed', 'good'); });
-  $('#testKeyBtn').addEventListener('click', testConnection);
-
-  $('#pasteUseBtn').addEventListener('click', usePasted);
-  $('#exportBtn').addEventListener('click', exportJSON);
-  $('#resetBtn').addEventListener('click', () => { resetStats(); });
-  $('#nextBtn').addEventListener('click', () => { closeOverlay('results'); startTest(); });
-
-  // sound needs a user gesture to unlock audio on some browsers
-  document.addEventListener('pointerdown', () => Sound.init(), { once: true });
-}
-
-/* ================================================================
-   INIT
-   ================================================================ */
-function init() {
-  $('#strictToggle').checked = settings.strict;
-  $('#flowToggle').checked = settings.flow;
-  $('#zenAutoToggle').checked = settings.zenAuto;
-  $('#pacerToggle').checked = settings.pacerOn;
-  syncPacerLabels();
-  $('#soundSelect').value = settings.sound;
-  $('#volRange').value = Math.round(settings.volume * 100);
-  $('#volVal').textContent = Math.round(settings.volume * 100) + '%';
-  $('#errChime').checked = settings.errChime;
-  $('#paceChime').checked = settings.paceChime;
-  updateSoundQuick(); updateKeyState();
-  $$('#modeSeg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === settings.mode));
-  buildHeatmapDom();
-  wireUI();
-  renderCoachPanel();
-  startTest(settings.mode);
-  document.addEventListener('keydown', onKeyDown);
-  window.addEventListener('resize', () => setTimeout(renderChart, 30));
-}
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-else init();
-
-})();
-</script>
 </body>
 </html>

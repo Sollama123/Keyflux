@@ -2,11 +2,13 @@
 
 **A minimalist, AI-coached typing trainer engineered to take intermediate typists (70+ WPM) past the 100 WPM barrier.**
 
-Keyflux is a single, self-contained HTML file. No build step, no npm, no bundler, no server — open it and type. It pairs a fast, strict, real-world typing engine with deep telemetry (keystroke heatmap, bigram latency, finger-transition analysis), a ghost pacer you race in real time, a zero-dependency Web Audio key-sound synthesizer, a **Practice Lab** that generates drills from the exact keys you fumble, a data-driven **Improvement Roadmap**, and a live **OpenRouter AI coach** that reads your telemetry and writes a plan to fix it.
+Keyflux is a single, self-contained HTML file. No build step, no npm, no bundler, no server — open it and type. It pairs a fast, strict, real-world typing engine with deep telemetry (keystroke heatmap, bigram latency, finger-transition analysis), a ghost pacer you race in real time, a zero-dependency Web Audio key-sound synthesizer, a **Practice Lab** that generates drills from the exact keys you fumble, a data-driven **Improvement Roadmap**, and a live **OpenRouter AI coach** that reads your telemetry, writes a plan to fix it, and **chats with you** about your typing.
+
+> **Live:** [landing & features](https://sollama123.github.io/Keyflux/) · [launch the app](https://sollama123.github.io/Keyflux/app.html) · [source](https://github.com/Sollama123/Keyflux)
 
 ![Keyflux — mid-test](docs/hero.png)
 
-![Single file](https://img.shields.io/badge/single--file-index.html-7c9cff?style=flat-square)
+![Single file](https://img.shields.io/badge/single--file-app.html-7c9cff?style=flat-square)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen?style=flat-square)
 ![No build step](https://img.shields.io/badge/build%20step-none-a37bff?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
@@ -48,11 +50,12 @@ Most typing sites are built for beginners — they get you to 60 WPM and stop be
 
   The generated paragraph becomes your next test; the feedback and label appear in the coach panel.
 - **Analyse my typing**: a second, deeper action sends your *full* telemetry (WPM, accuracy, consistency, slowest bigrams, missed characters, worst transitions, weak keys, recent trend) and returns a structured plan — a blunt summary, **strengths**, **weaknesses**, a 3–5 step **roadmap**, and a **weekly plan**. It renders right inside the Improvement Roadmap modal.
-- **Works fully offline.** A rich built-in bank of **30+ realistic quotes and programming snippets** (JavaScript, Python, SQL, Rust) plus the offline roadmap mean anyone cloning this repo can train immediately — no key required.
+- **Chat coach** — a full conversational panel (`✦ Ask the coach`, the palette, or the sidebar). Ask *"why am I stuck at 80 WPM?"*, *"what should I drill today?"*, *"how do I fix my accuracy?"* or *"plan my week"*. The coach is fed a live snapshot of your telemetry as its system context, so it answers with **your** keys, bigrams and numbers — and it keeps the conversation thread. **Without a key it still works**: a data-driven offline coach answers the same questions heuristically from your sessions.
+- **Works fully offline.** A rich built-in bank of **30+ realistic quotes and programming snippets** (JavaScript, Python, SQL, Rust) plus the offline roadmap and offline chat coach mean anyone cloning this repo can train immediately — no key required.
 
-| AI modal (key management) | Deep AI analysis |
+| AI modal (key management) | Chat coach |
 | --- | --- |
-| ![AI settings](docs/ai.png) | Rendered inside the roadmap modal (see below) |
+| ![AI settings](docs/ai.png) | ![Chat coach](docs/chat.png) |
 
 ### ▲ Practice Lab — drills built from *your* weak spots
 Every drill is generated on the fly from your own keystroke telemetry. Finish a few tests and the data-driven drills **unlock automatically**; the ones that matter most to you are tagged **recommended**.
@@ -110,21 +113,22 @@ A prioritised, data-driven plan that re-writes itself after every session. It re
 
 ## Quick start
 
-There is nothing to install.
+There is nothing to install. The web app is `app.html`; `index.html` is the marketing/landing page that links to it.
 
 ```bash
 git clone https://github.com/Sollama123/Keyflux.git
 cd Keyflux
-open index.html          # macOS
-# xdg-open index.html    # Linux
-# start index.html       # Windows
+open app.html             # macOS — the actual app
+xdg-open app.html         # Linux
+start app.html            # Windows
+open index.html           # the landing page instead
 ```
 
-Or just double-click `index.html`. For the AI coach, serve it over `http://` (any static server works) so the browser treats it as a first-class origin:
+Or just double-click `app.html`. For the AI coach, serve it over `http://` (any static server works) so the browser treats it as a first-class origin:
 
 ```bash
 python3 -m http.server 8000
-# then open http://localhost:8000
+# then open http://localhost:8000/app.html
 ```
 
 The typing engine, quotes, code snippets, telemetry, heatmap and sounds all work with **zero configuration**.
@@ -138,7 +142,7 @@ Prefer a real app window with its own Dock icon and menu bar? The `app/` folder 
 open dist/Keyflux.app
 ```
 
-The wrapper hosts `index.html` in a `WKWebView` and serves the assets from an in-process HTTP server bound to `127.0.0.1`, so the page gets a normal origin and `localStorage`, `fetch` and web fonts behave exactly as they do in a browser. It ships with a hidden title bar, custom **Edit / View / Window** menus (with working Undo, Copy, Paste, Find and reload), a dedicated drag strip, and an ad-hoc code signature. Drag it to `/Applications` if you want it permanently installed.
+The wrapper hosts `app.html` in a `WKWebView` and serves the assets from an in-process HTTP server bound to `127.0.0.1`, so the page gets a normal origin and `localStorage`, `fetch` and web fonts behave exactly as they do in a browser. It ships with a hidden title bar, custom **Edit / View / Window** menus (with working Undo, Copy, Paste, Find and reload), a dedicated drag strip, and an ad-hoc code signature. Drag it to `/Applications` if you want it permanently installed.
 
 ---
 
@@ -151,6 +155,7 @@ The wrapper hosts `index.html` in a `WKWebView` and serves the assets from an in
 | `Cmd/Ctrl + K` | Open the command palette (modes, sounds, pacer speed, drills, roadmap…) |
 | `Alt + Z` | Toggle Zen Focus |
 | `Option + Delete` / `Ctrl + Backspace` | Delete the whole word |
+| `Enter` / `Shift + Enter` | In the chat coach: send / new line |
 | `↑` `↓` `↵` `Esc` | Navigate / run / close the command palette |
 
 ---
@@ -189,7 +194,7 @@ Keyflux does **not** ship with, proxy, or pay for any API access. You bring your
 1. Create a key at **<https://openrouter.ai/keys>**.
 2. In Keyflux, click **✦ AI** (top bar) or **Manage API key** (left panel).
 3. Paste your key, pick a model (default `deepseek/deepseek-chat`), and hit **Save**. Use **Test connection** to verify.
-4. Hit **✦ Generate Adaptive Drill** for a personalised passage, or **✦ Analyse my typing** for a full improvement plan.
+4. Hit **✦ Generate Adaptive Drill** for a personalised passage, **✦ Analyse my typing** for a full improvement plan, or **✦ Ask the coach** to chat about your typing.
 
 **Privacy & security**
 
@@ -209,6 +214,7 @@ Keyflux keeps everything on your machine:
 | `keyflux.settings.v1` | Preferences, model, API key, custom text |
 | `keyflux.history.v1` | Per-session results (last 200) |
 | `keyflux.telemetry.v1` | Cumulative per-key, bigram, transition and miss statistics |
+| `keyflux.chat.v1` | Your chat-coach conversation (last 80 messages) |
 
 Use **Export JSON** on the results screen to download a snapshot (API key excluded), and **Reset stats** to wipe the history and telemetry.
 
@@ -216,16 +222,18 @@ Use **Export JSON** on the results screen to download a snapshot (API key exclud
 
 ## Tech notes
 
-- **One file, ~0 dependencies.** All CSS and JS are inlined in `index.html`.
+- **One file, ~0 dependencies.** All the app's CSS and JS are inlined in `app.html`.
 - Fonts load from Google Fonts; the app degrades gracefully to system monospace/UI fonts offline.
 - Rendering is plain DOM with a `requestAnimationFrame` loop for stats, pacer and caret.
 - Charts are drawn by hand on `<canvas>` — no charting library.
 - Sound is generated with oscillators and filtered noise buffers via the Web Audio API.
 - Telemetry is computed live and persisted on completion.
+- **Incoming text is normalised before it enters the engine.** Curly quotes, em/en dashes, ellipses, non-breaking spaces and accented Latin letters (the things AI models and pasted prose love) are folded to their keyboard-typeable ASCII equivalents, so a character you can't physically press can never lock a word. (This fixed a real Strict-Mode bug where a single `’` or `—` made a word impossible to complete.)
 
 ```
 Keyflux/
-├── index.html        # the entire application (web)
+├── index.html        # landing / features page (GitHub Pages root)
+├── app.html          # the entire application (web)
 ├── README.md
 ├── LICENSE
 ├── docs/             # README screenshots
@@ -236,7 +244,7 @@ Keyflux/
     └── build.sh      #   compiles dist/Keyflux.app
 ```
 
-The web app is still one self-contained file — the `app/` folder is a thin, optional shell around it.
+The web app is still one self-contained file (`app.html`) — the `app/` folder is a thin, optional shell around it, and `index.html` is just the landing page.
 
 ---
 
