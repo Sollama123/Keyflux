@@ -95,9 +95,19 @@ A prioritised, data-driven plan that re-writes itself after every session. It re
 - **Interactive QWERTY heatmap** on the results screen — every key is colour-coded by your average latency and error rate. Hover any key for exact `ms` and `%` accuracy.
 - **Slowest bigrams** and **worst finger transitions** breakdowns.
 - **Canvas multi-line chart** plotting raw WPM, net WPM and consistency across sessions.
-- Everything is saved to `localStorage`, with **Export JSON** and **Reset stats**.
+- **Live keystroke tracking** — your heatmap, bigrams and weak-key stats update in real time, and each keystroke is written to the stats database *as you type*, so an abandoned or interrupted test never loses data.
+- Everything is saved to `localStorage`, with **Export JSON** and per-dataset clearing.
 
 ![Session report](docs/results.png)
+
+### ⚙️ Settings, data control & updates
+- **Tracking** — toggle **live keystroke tracking** and **log unfinished sessions** (count a test in your history even if you never finish it).
+- **Data & storage** — choose an **auto-clear policy** (`Never`, `On every launch`, prune history older than `7 days` / `30 days`), toggle the **confirm-before-clearing** guard, watch live counters (sessions, keys, chars, chat), and clear any slice individually: **history**, **telemetry**, **chat**, or **everything**.
+- **Updates** — an **auto update check** on launch (or a manual **Check for updates**) compares your build against the repo's [`version.json`](version.json) and reports `up to date` / `update available`. No store, no auto-installer, no server.
+
+Reachable from the topbar **⚙ Settings** button, the sidebar, or `⌘K → Settings…`.
+
+![Settings, data & updates](docs/settings.png)
 
 ### 🔊 Synthesized sound engine
 - Zero-dependency **Web Audio API** synthesizer. Profiles: `Off`, `Thocky Mechanical`, `Crisp Tactile`, `Soft Bubble`, plus a subtle **error chime** and **pace chime** toggle. No audio files, nothing to download.
@@ -211,12 +221,13 @@ Keyflux keeps everything on your machine:
 
 | `localStorage` key | Contents |
 | --- | --- |
-| `keyflux.settings.v1` | Preferences, model, API key, custom text |
+| `keyflux.settings.v1` | Preferences, model, API key, custom text, tracking & data policy |
 | `keyflux.history.v1` | Per-session results (last 200) |
 | `keyflux.telemetry.v1` | Cumulative per-key, bigram, transition and miss statistics |
 | `keyflux.chat.v1` | Your chat-coach conversation (last 80 messages) |
+| `keyflux.meta.v1` | Update-check bookkeeping (last check, latest seen version) |
 
-Use **Export JSON** on the results screen to download a snapshot (API key excluded), and **Reset stats** to wipe the history and telemetry.
+Use **Export JSON** (results screen or Settings) to download a snapshot (API key excluded), and the **Settings → Data & storage** panel to clear history, telemetry, chat or everything.
 
 ---
 
@@ -227,13 +238,15 @@ Use **Export JSON** on the results screen to download a snapshot (API key exclud
 - Rendering is plain DOM with a `requestAnimationFrame` loop for stats, pacer and caret.
 - Charts are drawn by hand on `<canvas>` — no charting library.
 - Sound is generated with oscillators and filtered noise buffers via the Web Audio API.
-- Telemetry is computed live and persisted on completion.
+- Telemetry is computed live; with **live tracking** on it is written to `localStorage` in coalesced bursts (≈1.2s) and flushed on `pagehide`, so long or interrupted sessions are never lost.
+- The **update checker** fetches `version.json` from GitHub Pages (falling back to `raw.githubusercontent.com`) — both send `Access-Control-Allow-Origin: *`, so it works from `file://`, the native app and the web.
 - **Incoming text is normalised before it enters the engine.** Curly quotes, em/en dashes, ellipses, non-breaking spaces and accented Latin letters (the things AI models and pasted prose love) are folded to their keyboard-typeable ASCII equivalents, so a character you can't physically press can never lock a word. (This fixed a real Strict-Mode bug where a single `’` or `—` made a word impossible to complete.)
 
 ```
 Keyflux/
 ├── index.html        # landing / features page (GitHub Pages root)
 ├── app.html          # the entire application (web)
+├── version.json      # current version, read by the in-app update checker
 ├── README.md
 ├── LICENSE
 ├── docs/             # README screenshots

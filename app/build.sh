@@ -20,6 +20,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Keyflux"
 cp "$HERE/Info.plist" "$APP/Contents/Info.plist"
 cp "$ROOT/app.html" "$APP/Contents/Resources/app.html"
+[ -f "$ROOT/version.json" ] && cp "$ROOT/version.json" "$APP/Contents/Resources/version.json"
 
 if [ -f "$HERE/AppIcon.png" ]; then
   echo "==> generating AppIcon.icns"

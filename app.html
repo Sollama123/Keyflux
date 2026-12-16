@@ -558,6 +558,24 @@ html.app-mode .layout{padding-top:14px}
 .chat-foot .grow{flex:1}
 .chat-spark{color:var(--accent)}
 @media (max-width:720px){ .lab-grid{grid-template-columns:1fr} .chat-msg{max-width:96%} }
+
+/* ---------- settings modal ---------- */
+.set-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.set-card{background:var(--panel-2);border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:13px}
+.set-card h4{margin:0;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+.set-card h4 .ico{color:var(--accent);font-size:13px}
+.set-card .row{margin:0}
+.set-card select{width:100%}
+.set-card > div > label[for],.set-card > div > label{display:block;font-size:12px;font-weight:600;color:var(--text-dim);margin-bottom:7px}
+.set-stats{display:flex;flex-wrap:wrap;gap:6px}
+.stat-chip{font-family:var(--mono);font-size:11px;color:var(--text-dim);background:var(--bg-2);border:1px solid var(--border-soft);border-radius:7px;padding:3px 8px}
+.stat-chip b{color:var(--text)}
+.set-btns{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto}
+.upd{display:flex;flex-direction:column;gap:5px;background:var(--bg-2);border:1px solid var(--border-soft);border-radius:10px;padding:10px 12px}
+.upd-row{display:flex;justify-content:space-between;font-size:12px;color:var(--text-dim)}
+.upd-row b{color:var(--text)}
+#updStatus.good{color:var(--good)} #updStatus.warn{color:var(--warn)} #updStatus.bad{color:var(--bad)}
+@media (max-width:900px){ .set-grid{grid-template-columns:1fr} }
 </style>
 </head>
 <body>
@@ -576,6 +594,7 @@ html.app-mode .layout{padding-top:14px}
     <button class="btn ghost" id="labBtn" title="Practice Lab — drills built from your weak keys">▲ Practice</button>
     <button class="btn ghost" id="dashBtn" title="Analytics dashboard">▤ Dashboard</button>
     <button class="btn ghost" id="aiBtn" title="AI coach settings">✦ AI</button>
+    <button class="btn ghost" id="settingsBtn" title="Settings — tracking, data & updates">⚙ Settings</button>
     <button class="btn ghost" id="paletteBtn" title="Command palette">⌘K</button>
   </header>
 
@@ -673,6 +692,15 @@ html.app-mode .layout{padding-top:14px}
           <div style="display:flex;justify-content:space-between"><span>Command palette</span><span><span class="kbd">⌘/Ctrl</span> <span class="kbd">K</span></span></div>
           <div style="display:flex;justify-content:space-between"><span>Zen focus</span><span><span class="kbd">Alt</span> <span class="kbd">Z</span></span></div>
           <div style="display:flex;justify-content:space-between"><span>Delete word</span><span><span class="kbd">⌥</span>/<span class="kbd">Ctrl</span> <span class="kbd">⌫</span></span></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h4><span class="ico">⚙</span> Preferences</h4>
+        <div class="stack">
+          <button class="btn block" id="openSettingsBtn">⚙ Settings, data &amp; updates</button>
+          <button class="btn block" id="checkUpdSideBtn">⤴ Check for updates</button>
+          <p class="hint">Live keystroke tracking, data-retention policy and the update checker live in Settings.</p>
         </div>
       </div>
     </aside>
@@ -912,6 +940,76 @@ html.app-mode .layout{padding-top:14px}
   </div>
 </div>
 
+<!-- ============ SETTINGS MODAL ============ -->
+<div class="overlay" id="settingsModal">
+  <div class="modal wide" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>⚙ Settings</h3>
+      <span class="badge muted" id="settingsVersion">v—</span>
+      <span class="grow"></span>
+      <button class="close-x" data-close="settingsModal">✕</button>
+    </div>
+    <p class="modal-sub">Preferences, data controls and updates. Everything lives in your browser — nothing here talks to a server except the optional OpenRouter coach.</p>
+
+    <div class="set-grid">
+      <section class="set-card">
+        <h4><span class="ico">◉</span> Tracking</h4>
+        <label class="row">
+          <span class="k"><b>Live keystroke tracking</b><span>Save every keystroke to your stats as you type — survives aborts &amp; crashes</span></span>
+          <span class="switch"><input type="checkbox" id="liveTrackToggle"><span class="track"></span><span class="knob"></span></span>
+        </label>
+        <label class="row">
+          <span class="k"><b>Log unfinished sessions</b><span>Add a test to your history even if you never finish it</span></span>
+          <span class="switch"><input type="checkbox" id="logPartialToggle"><span class="track"></span><span class="knob"></span></span>
+        </label>
+        <p class="hint">With live tracking on, your heatmap, bigrams and weak-key stats update in real time and are never lost mid-test.</p>
+      </section>
+
+      <section class="set-card">
+        <h4><span class="ico">▦</span> Data &amp; storage</h4>
+        <div>
+          <label for="retentionSelect">Auto-clear data</label>
+          <select id="retentionSelect">
+            <option value="never">Never — keep everything</option>
+            <option value="launch">On every launch — fresh start each time</option>
+            <option value="7d">Prune history older than 7 days</option>
+            <option value="30d">Prune history older than 30 days</option>
+          </select>
+        </div>
+        <label class="row">
+          <span class="k"><b>Confirm before clearing</b><span>Ask before wiping history or telemetry</span></span>
+          <span class="switch"><input type="checkbox" id="confirmClearToggle"><span class="track"></span><span class="knob"></span></span>
+        </label>
+        <div class="set-stats" id="setStats"></div>
+        <div class="set-btns">
+          <button class="btn sm" id="setExportBtn">⤓ Export JSON</button>
+          <button class="btn sm" id="clearHistBtn">Clear history</button>
+          <button class="btn sm" id="clearTelBtn">Clear telemetry</button>
+          <button class="btn sm" id="clearChatBtn">Clear chat</button>
+          <button class="btn sm danger" id="resetAllBtn">Reset everything</button>
+        </div>
+      </section>
+
+      <section class="set-card">
+        <h4><span class="ico">⤴</span> Updates</h4>
+        <label class="row">
+          <span class="k"><b>Check automatically on launch</b><span>Quietly look for a newer version</span></span>
+          <span class="switch"><input type="checkbox" id="autoUpdateToggle"><span class="track"></span><span class="knob"></span></span>
+        </label>
+        <div class="upd">
+          <div class="upd-row"><span>Installed</span><b class="mono" id="updCurrent">v—</b></div>
+          <div class="upd-row"><span>Latest</span><b class="mono" id="updLatest">—</b></div>
+        </div>
+        <p class="hint" id="updStatus">Not checked yet.</p>
+        <div class="set-btns">
+          <button class="btn sm" id="checkUpdBtn">Check for updates</button>
+          <a class="btn sm ghost" href="https://github.com/Sollama123/Keyflux" target="_blank" rel="noopener">Repository ↗</a>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
 <div id="tip"></div>
 
 <script>
@@ -930,8 +1028,18 @@ const LS = {
   settings: 'keyflux.settings.v1',
   history : 'keyflux.history.v1',
   telem   : 'keyflux.telemetry.v1',
-  chat    : 'keyflux.chat.v1'
+  chat    : 'keyflux.chat.v1',
+  meta    : 'keyflux.meta.v1'
 };
+
+/* ---- version + update endpoints (static app, checked against the repo) ---- */
+const APP_VERSION = '1.2.0';
+const REPO_URL    = 'https://github.com/Sollama123/Keyflux';
+const UPDATE_URLS = [
+  'https://sollama123.github.io/Keyflux/version.json',
+  'https://raw.githubusercontent.com/Sollama123/Keyflux/main/version.json'
+];
+
 function load(key, fallback) {
   try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
   catch (e) { return fallback; }
@@ -951,14 +1059,35 @@ const DEFAULT_SETTINGS = {
   paceChime: false,
   model: 'deepseek/deepseek-chat',
   apiKey: '',
-  customText: ''
+  customText: '',
+  /* --- tracking & data --- */
+  liveTrack: true,          // persist every keystroke to the stats DB as you type
+  logPartial: false,        // also record unfinished sessions in your history
+  retention: 'never',       // 'never' | 'launch' | '7d' | '30d'
+  confirmClear: true,       // ask before wiping data
+  /* --- updates --- */
+  autoUpdateCheck: true     // quietly look for a newer version on launch
 };
 const settings = Object.assign({}, DEFAULT_SETTINGS, load(LS.settings, {}));
 let history   = load(LS.history, []);
 let telemetry = load(LS.telem, { keys: {}, bigrams: {}, transitions: {} });
+let meta      = load(LS.meta, { lastCheck: 0, latestVersion: '' });
 function persistSettings() { save(LS.settings, settings); }
 function persistTelemetry() { save(LS.telem, telemetry); }
 function persistHistory() { save(LS.history, history); }
+function persistMeta() { save(LS.meta, meta); }
+
+/* Live tracking writes to telemetry on every keystroke; saving to localStorage on
+   every keystroke would be wasteful, so coalesce into one write per ~1.2s burst. */
+let _telTimer = null;
+function scheduleTelemetryPersist() {
+  if (_telTimer) return;
+  _telTimer = setTimeout(() => { _telTimer = null; persistTelemetry(); }, 1200);
+}
+function flushTelemetryNow() {
+  if (_telTimer) { clearTimeout(_telTimer); _telTimer = null; }
+  persistTelemetry();
+}
 
 function toast(msg, kind) {
   const el = document.createElement('div');
@@ -1228,6 +1357,7 @@ function strictActive() { return settings.strict && !settings.flow; }
 
 /* ------------------------------------------------ render a new passage */
 function startTest(mode) {
+  maybeLogPartial();                 // if the previous run was abandoned, log it first
   if (mode) settings.mode = mode;
   persistSettings();
   let text;
@@ -1443,9 +1573,12 @@ function recordKey(charTyped, expected, correct) {
   lastKeyTime = now;
   const rec = sKey[k] || (sKey[k] = { n: 0, sum: 0, err: 0 });
   rec.n++; if (dt != null) rec.sum += dt; if (!correct) rec.err++;
-  if (!correct) {
-    const m = telemetry.keys[k] || (telemetry.keys[k] = { n: 0, sum: 0, err: 0 });
-    // errors recorded on the pressed key are aggregated below; misses tracked separately
+  // Live tracking: mirror the keystroke straight into the persistent telemetry DB,
+  // so nothing is lost if the session is abandoned or the tab is closed mid-test.
+  if (settings.liveTrack) {
+    const t = telemetry.keys[k] || (telemetry.keys[k] = { n: 0, sum: 0, err: 0 });
+    t.n++; if (dt != null) t.sum += dt; if (!correct) t.err++;
+    scheduleTelemetryPersist();
   }
   // bigram on consecutive correct chars
   if (correct && charTyped !== ' ') {
@@ -1477,11 +1610,15 @@ function recordKey(charTyped, expected, correct) {
   }
 }
 function flushKeyAggregates() {
-  for (const k in sKey) {
-    const s = sKey[k], t = telemetry.keys[k] || (telemetry.keys[k] = { n: 0, sum: 0, err: 0 });
-    t.n += s.n; t.sum += s.sum; t.err += s.err;
+  // With live tracking the keys already landed in telemetry on each keystroke, so we
+  // only merge the session buffer when live tracking is off (avoids double counting).
+  if (!settings.liveTrack) {
+    for (const k in sKey) {
+      const s = sKey[k], t = telemetry.keys[k] || (telemetry.keys[k] = { n: 0, sum: 0, err: 0 });
+      t.n += s.n; t.sum += s.sum; t.err += s.err;
+    }
   }
-  persistTelemetry();
+  flushTelemetryNow();
 }
 
 /* ------------------------------------------------ input handling */
@@ -1596,6 +1733,32 @@ function onKeyDown(e) {
 }
 
 /* ------------------------------------------------ finish + record */
+function buildEntry(partial) {
+  const net = currentWpm(), raw = currentRaw(), acc = currentAcc(), cons = consistency();
+  const seconds = ((finished ? endTime : performance.now()) - startTime) / 1000;
+  const c = computeCounts();
+  const entry = {
+    ts: Date.now(), mode: settings.mode, net, raw, acc: Math.round(acc * 10) / 10,
+    consistency: cons != null ? Math.round(cons) : null, seconds: Math.round(seconds * 10) / 10,
+    chars: c.correct + c.incorrect + c.extra + c.spaces, errors: keysTotal - keysCorrect,
+    wpmTarget: settings.pacerWpm
+  };
+  if (partial) entry.partial = true;
+  return entry;
+}
+function pushHistory(entry) {
+  history.push(entry); if (history.length > 200) history = history.slice(-200);
+  persistHistory();
+}
+/* If the user abandons a test mid-way (restarts, closes the tab), optionally still
+   log it — the keystroke telemetry is already saved live, this adds the session row. */
+function maybeLogPartial() {
+  if (!settings.logPartial || !started || finished) return;
+  const seconds = (performance.now() - startTime) / 1000;
+  if (keysTotal < 8 || seconds < 3) return;
+  pushHistory(buildEntry(true));
+}
+
 function finishTest() {
   if (finished) return;
   finished = true; endTime = performance.now();
@@ -1604,17 +1767,8 @@ function finishTest() {
   footerHint.style.display = '';
   footerHint.innerHTML = 'Test complete — <span class="kbd">Tab</span> <span class="kbd">Enter</span> for another · <span class="kbd">⌘K</span> for commands';
 
-  const net = currentWpm(), raw = currentRaw(), acc = currentAcc(), cons = consistency();
-  const seconds = (endTime - startTime) / 1000;
-  const c = computeCounts();
-  const entry = {
-    ts: Date.now(), mode: settings.mode, net, raw, acc: Math.round(acc * 10) / 10,
-    consistency: cons != null ? Math.round(cons) : null, seconds: Math.round(seconds * 10) / 10,
-    chars: c.correct + c.incorrect + c.extra + c.spaces, errors: keysTotal - keysCorrect,
-    wpmTarget: settings.pacerWpm
-  };
-  history.push(entry); if (history.length > 200) history = history.slice(-200);
-  persistHistory();
+  const entry = buildEntry(false);
+  pushHistory(entry);
   flushKeyAggregates();
 
   sessionBigrams = topEntries(sBigram, 5);
@@ -1900,7 +2054,7 @@ function showResults(entry) {
 
 function exportJSON() {
   const payload = {
-    app: 'Keyflux', exported: new Date().toISOString(),
+    app: 'Keyflux', version: APP_VERSION, exported: new Date().toISOString(),
     settings: Object.assign({}, settings, { apiKey: undefined }),
     history, telemetry
   };
@@ -1912,13 +2066,148 @@ function exportJSON() {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast('Stats exported as JSON', 'good');
 }
+
+/* ---- data management (all gated behind the "confirm before clearing" setting) ---- */
+function askConfirm(msg) { return !settings.confirmClear || confirm(msg); }
+
+function clearHistory() {
+  if (!askConfirm('Clear your session history and progress chart? This cannot be undone.')) return false;
+  history = []; persistHistory(); renderCoachPanel(); refreshSettingsStats();
+  toast('Session history cleared', 'good'); return true;
+}
+function clearTelemetry() {
+  if (!askConfirm('Clear your keystroke telemetry (heatmap, bigrams, weak keys)? This cannot be undone.')) return false;
+  telemetry = { keys: {}, bigrams: {}, transitions: {}, miss: {} };
+  persistTelemetry(); renderCoachPanel(); refreshSettingsStats();
+  toast('Telemetry cleared', 'good'); return true;
+}
+function clearChatData() {
+  chatHistory = []; persistChat(); renderChat();
+  toast('Chat history cleared', 'good'); return true;
+}
 function resetStats() {
-  if (!confirm('Reset all Keyflux statistics? This clears your history, heatmap and bigram data. It cannot be undone.')) return;
+  if (!askConfirm('Reset all Keyflux statistics? This clears your history, heatmap and bigram data. It cannot be undone.')) return;
   history = []; telemetry = { keys: {}, bigrams: {}, transitions: {}, miss: {} };
   persistHistory(); persistTelemetry();
-  renderCoachPanel();
+  renderCoachPanel(); refreshSettingsStats();
   toast('All statistics reset', 'good');
 }
+
+/* ================================================================
+   DATA RETENTION — apply the "when to clear" policy at launch.
+   ================================================================ */
+function applyRetention() {
+  const mode = settings.retention;
+  if (mode === 'never') return;
+  if (mode === 'launch') {
+    telemetry = { keys: {}, bigrams: {}, transitions: {}, miss: {} };
+    history = [];
+    persistTelemetry(); persistHistory();
+    if (!meta.lastRetention || Date.now() - meta.lastRetention > 60000) toast('Fresh slate — data cleared on launch', 'good');
+  } else {
+    const days = mode === '7d' ? 7 : 30;
+    const cutoff = Date.now() - days * 864e5;
+    const before = history.length;
+    history = history.filter(h => h.ts >= cutoff);
+    if (history.length !== before) persistHistory();
+  }
+  meta.lastRetention = Date.now(); persistMeta();
+}
+
+/* ================================================================
+   SETTINGS — tracking policy, data management, update checker
+   ================================================================ */
+function cmpVersion(a, b) {
+  const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+  const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d > 0 ? 1 : -1; }
+  return 0;
+}
+
+function refreshSettingsStats() {
+  const el = $('#setStats'); if (!el) return;
+  const sessions = history.length;
+  const chars = history.reduce((a, h) => a + (h.chars || 0), 0);
+  const keys = Object.keys(telemetry.keys || {}).length;
+  el.innerHTML =
+    '<span class="stat-chip"><b>' + sessions + '</b> sessions</span>' +
+    '<span class="stat-chip"><b>' + keys + '</b> keys</span>' +
+    '<span class="stat-chip"><b>' + (chars >= 1000 ? (chars / 1000).toFixed(1) + 'k' : chars) + '</b> chars</span>' +
+    '<span class="stat-chip">chat <b>' + (chatHistory ? chatHistory.length : 0) + '</b></span>';
+}
+
+function renderSettingsModal() {
+  $('#settingsVersion').textContent = 'v' + APP_VERSION;
+  $('#updCurrent').textContent = 'v' + APP_VERSION;
+  $('#liveTrackToggle').checked = settings.liveTrack;
+  $('#logPartialToggle').checked = settings.logPartial;
+  $('#confirmClearToggle').checked = settings.confirmClear;
+  $('#autoUpdateToggle').checked = settings.autoUpdateCheck;
+  $('#retentionSelect').value = settings.retention;
+  $('#updLatest').textContent = meta.latestVersion ? 'v' + meta.latestVersion : '—';
+  if (meta.latestVersion && cmpVersion(meta.latestVersion, APP_VERSION) > 0) {
+    setUpdStatus('Update available — v' + meta.latestVersion + '. Use “Check for updates”.', 'warn');
+  } else if (meta.latestVersion) {
+    setUpdStatus("You're on the latest version (v" + APP_VERSION + ').', 'good');
+  }
+  refreshSettingsStats();
+}
+function openSettings() { renderSettingsModal(); openOverlay('settingsModal'); }
+
+function setUpdStatus(msg, kind) {
+  const el = $('#updStatus'); if (!el) return;
+  el.textContent = msg; el.className = 'hint' + (kind ? ' ' + kind : '');
+}
+
+async function checkForUpdates(manual) {
+  const btn = $('#checkUpdBtn');
+  if (btn && manual) { btn.disabled = true; btn.textContent = 'Checking…'; }
+  if (manual) setUpdStatus('Checking…');
+  let data = null;
+  for (const url of UPDATE_URLS) {
+    try {
+      const res = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      data = await res.json();
+      break;
+    } catch (e) { /* try the next mirror */ }
+  }
+  if (btn) { btn.disabled = false; btn.textContent = 'Check for updates'; }
+  if (!data) {
+    setUpdStatus("Couldn't reach the update server (offline or blocked). You're on v" + APP_VERSION + '.', 'bad');
+    if (manual) toast('Update check failed — offline?', 'bad');
+    return;
+  }
+  const latest = String(data.version || '').trim();
+  meta.latestVersion = latest; meta.lastCheck = Date.now(); persistMeta();
+  $('#updLatest').textContent = latest ? 'v' + latest : '—';
+  if (latest && cmpVersion(latest, APP_VERSION) > 0) {
+    setUpdStatus('Update available — v' + latest + (data.date ? ' (' + data.date + ')' : '') + '. ' + (data.notes || ''), 'warn');
+    toast('Keyflux v' + latest + ' is available', 'good');
+  } else {
+    setUpdStatus("You're on the latest version (v" + APP_VERSION + ').', 'good');
+    if (manual) toast('Keyflux is up to date', 'good');
+  }
+  refreshSettingsStats();
+}
+
+function wireSettings() {
+  $('#liveTrackToggle').addEventListener('change', e => { settings.liveTrack = e.target.checked; persistSettings(); toast('Live tracking ' + (e.target.checked ? 'on' : 'off'), e.target.checked ? 'good' : null); });
+  $('#logPartialToggle').addEventListener('change', e => { settings.logPartial = e.target.checked; persistSettings(); });
+  $('#confirmClearToggle').addEventListener('change', e => { settings.confirmClear = e.target.checked; persistSettings(); });
+  $('#autoUpdateToggle').addEventListener('change', e => { settings.autoUpdateCheck = e.target.checked; persistSettings(); });
+  $('#retentionSelect').addEventListener('change', e => { settings.retention = e.target.value; persistSettings(); toast('Data policy: ' + e.target.selectedOptions[0].textContent, 'good'); });
+  $('#setExportBtn').addEventListener('click', exportJSON);
+  $('#clearHistBtn').addEventListener('click', clearHistory);
+  $('#clearTelBtn').addEventListener('click', clearTelemetry);
+  $('#clearChatBtn').addEventListener('click', () => { clearChatData(); refreshSettingsStats(); });
+  $('#resetAllBtn').addEventListener('click', resetStats);
+  $('#checkUpdBtn').addEventListener('click', () => checkForUpdates(true));
+}
+
+/* persist telemetry when the page is being hidden / closed mid-test */
+window.addEventListener('pagehide', flushTelemetryNow);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && settings.liveTrack) persistTelemetry(); });
 
 /* ================================================================
    ZEN FOCUS
@@ -1978,6 +2267,9 @@ function buildCommands() {
   c.push({ ic: '▤', title: 'Open analytics dashboard', run() { closeAllOverlays(); openDashboard(); } });
   c.push({ ic: '⤓', title: 'Export stats (JSON)', run() { closeAllOverlays(); exportJSON(); } });
   c.push({ ic: '↺', title: 'Reset all statistics', run() { closeAllOverlays(); resetStats(); } });
+  c.push({ ic: '⚙', title: 'Settings…', sub: 'Tracking, data policy, updates', run() { closeAllOverlays(); openSettings(); } });
+  c.push({ ic: '⤴', title: 'Check for updates', sub: 'Look for a newer Keyflux release', run() { closeAllOverlays(); checkForUpdates(true); } });
+  c.push({ ic: '◉', title: (settings.liveTrack ? 'Disable' : 'Enable') + ' live keystroke tracking', sub: 'Save every keystroke to your stats as you type', run() { settings.liveTrack = !settings.liveTrack; persistSettings(); $('#liveTrackToggle').checked = settings.liveTrack; closeAllOverlays(); toast('Live tracking ' + (settings.liveTrack ? 'on' : 'off')); } });
   return c;
 }
 function openPalette() { openOverlay('palette'); const i = $('#paletteInput'); i.value = ''; renderPalette(''); setTimeout(() => i.focus(), 30); }
@@ -2729,6 +3021,10 @@ function wireUI() {
   $('#openChatBtn').addEventListener('click', () => openChat());
   wireChat();
   $('#aiBtn').addEventListener('click', openAiModal);
+  $('#settingsBtn').addEventListener('click', openSettings);
+  if ($('#openSettingsBtn')) $('#openSettingsBtn').addEventListener('click', openSettings);
+  if ($('#checkUpdSideBtn')) $('#checkUpdSideBtn').addEventListener('click', () => { closeAllOverlays(); checkForUpdates(true); });
+  wireSettings();
   $('#paletteBtn').addEventListener('click', openPalette);
   $('#dashBtn').addEventListener('click', openDashboard);
   $('#labBtn').addEventListener('click', openLab);
@@ -2760,6 +3056,7 @@ function wireUI() {
    INIT
    ================================================================ */
 function init() {
+  applyRetention();
   $('#strictToggle').checked = settings.strict;
   $('#flowToggle').checked = settings.flow;
   $('#zenAutoToggle').checked = settings.zenAuto;
@@ -2778,6 +3075,10 @@ function init() {
   startTest(settings.mode);
   document.addEventListener('keydown', onKeyDown);
   window.addEventListener('resize', () => setTimeout(renderChart, 30));
+  // quiet update check (at most once every 6 hours)
+  if (settings.autoUpdateCheck && Date.now() - (meta.lastCheck || 0) > 6 * 3600e3) {
+    setTimeout(() => checkForUpdates(false), 1500);
+  }
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
 else init();
