@@ -4,10 +4,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Keyflux — the AI-coached typing trainer that breaks the 100 WPM barrier</title>
-<meta name="description" content="Keyflux is a minimalist, AI-coached typing trainer for intermediate typists (70+ WPM) who want past 100 WPM. Adaptive AI drills, QWERTY heatmap, bigram analytics, a ghost pacer, synthesized key sounds — one self-contained HTML file, plus an optional native macOS app." />
+<meta name="description" content="Keyflux is a minimalist, AI-coached typing trainer for intermediate typists (70+ WPM) who want past 100 WPM. Adaptive AI drills and multi-drill workouts, QWERTY heatmap, bigram analytics, a ghost pacer, synthesized key sounds — one self-contained HTML file, plus an optional native macOS app. Works with your own OpenRouter key or a free local model." />
 <meta name="theme-color" content="#0d0f12" />
 <meta property="og:title" content="Keyflux — break the 100 WPM barrier" />
-<meta property="og:description" content="A minimalist, AI-coached typing trainer. Adaptive drills from your own weak keys, bigram analytics, ghost pacer, BYOK OpenRouter coach, and a chat coach." />
+<meta property="og:description" content="A minimalist, AI-coached typing trainer. Adaptive drills from your own weak keys, bigram analytics, ghost pacer, and a coach that runs your workout — with OpenRouter BYOK or a free local model." />
 <meta property="og:type" content="website" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -198,7 +198,7 @@ footer a{color:var(--text-dim)}
 
   <!-- ================= HERO ================= -->
   <div class="wrap hero">
-    <div class="pill">✦ AI-coached · single-file · bring-your-own-key · <b>macOS app included</b></div>
+    <div class="pill">✦ AI-coached · single-file · BYOK or <b>free local model</b> · macOS app included</div>
     <h1>Break the <span class="grad">100&nbsp;WPM</span> barrier.</h1>
     <p class="lede">
       Keyflux is a minimalist typing trainer built for people who already type well and want to get
@@ -211,7 +211,8 @@ footer a{color:var(--text-dim)}
     </div>
     <div class="meta">
       <span>▤ One self-contained HTML file</span>
-      <span>✦ OpenRouter BYOK coach</span>
+      <span>✦ Coach runs timed workouts</span>
+      <span>◇ OpenRouter or free local model</span>
       <span>◐ Offline-first</span>
       <span>⌨ Native macOS app</span>
     </div>
@@ -288,8 +289,8 @@ footer a{color:var(--text-dim)}
   <!-- ================= AI COACH ================= -->
   <section id="ai" class="wrap">
     <div class="eyebrow">The AI coach</div>
-    <h2>Bring your own key. Or use none at all.</h2>
-    <p class="sub">Keyflux has a genuine offline library — but plug in an OpenRouter key and the coach starts reading your live timing data.</p>
+    <h2>Bring your own key. Or a free local model.</h2>
+    <p class="sub">Plug in an OpenRouter key, point Keyflux at a local OpenAI-compatible gateway, or use the offline coach. Either way the coach reads your live timing data — and runs the plan it writes.</p>
 
     <div class="row">
       <div class="txt">
@@ -299,6 +300,8 @@ footer a{color:var(--text-dim)}
         <p>A deep pass over your whole telemetry: a blunt summary, strengths, weaknesses, an AI-written roadmap and a weekly plan — rendered right inside the app.</p>
         <h3 style="margin-top:26px">✦ Chat with your coach</h3>
         <p>Ask anything: <em>"why am I stuck at 80 WPM?"</em>, <em>"what should I drill today?"</em>, <em>"plan my week"</em>. The coach answers from your actual numbers — and falls back to data-driven offline tips when there's no key.</p>
+        <h3 style="margin-top:26px">◇ Free local models</h3>
+        <p>No key, no bill: run a local gateway such as <code>free-model-provider</code> on <code>127.0.0.1:8787</code> and the native app proxies it same-origin. Pick a model from the live list, or paste any OpenAI-compatible URL.</p>
       </div>
       <div class="shot"><img src="docs/ai.png" alt="Keyflux AI coach settings" /></div>
     </div>
@@ -307,9 +310,9 @@ footer a{color:var(--text-dim)}
       <div class="txt">
         <h3>Own your data</h3>
         <div class="byok">
-          <p style="margin-top:0">Your API key lives <b>only in your browser's localStorage</b> and is sent straight to OpenRouter. There is no Keyflux server — nothing to sign up for, nothing to leak.</p>
-          <p class="mono" style="color:var(--text-dim);margin:0">model: <code>deepseek/deepseek-chat</code> (editable) · any OpenRouter model works</p>
-          <p class="note">Point it at GPT, Claude, Gemini or DeepSeek — swap models from a dropdown, or run 100% offline with the built-in library.</p>
+          <p style="margin-top:0">Your key and gateway URL live <b>only in your browser's localStorage</b> and go straight to the provider. There is no Keyflux server — nothing to sign up for, nothing to leak.</p>
+          <p class="mono" style="color:var(--text-dim);margin:0">OpenRouter <code>deepseek/deepseek-chat</code> · local <code>nemotron-3.5-super-vl:free</code></p>
+          <p class="note">Point it at GPT, Claude, Gemini or DeepSeek — swap models from a dropdown, list what your gateway serves, or run 100% offline with the built-in library.</p>
         </div>
       </div>
       <div class="shot"><img src="docs/palette.png" alt="Keyflux command palette" /></div>
@@ -318,10 +321,19 @@ footer a{color:var(--text-dim)}
     <div class="row">
       <div class="txt">
         <h3>⚡ The coach can actually do it</h3>
-        <p>Say <em>"give me today's drills"</em> and a drill starts. <em>"Build my roadmap"</em> and it opens. <em>"Set my target to 95"</em> and the ghost pacer moves. The model returns a hidden action block; Keyflux strips it, checks it against a whitelist and runs it — then shows a receipt under the reply.</p>
+        <p>Say <em>"give me today's drills"</em> and a <b>timed workout</b> starts. <em>"Drill my weak keys j e i"</em> and a passage built from those letters loads. <em>"Build my roadmap"</em> and it opens. <em>"Set my target to 95"</em> and the ghost pacer moves. The model returns a hidden action block; Keyflux strips it, checks it against a whitelist and runs it — then shows a receipt under the reply.</p>
         <p class="note">It can't clear your data, export files or touch your API key. Flip <b>Let the coach control the app</b> off in Settings and it goes back to just talking. Offline, the same phrases are parsed locally.</p>
       </div>
       <div class="shot"><img src="docs/chat.png" alt="Keyflux chat coach running an action" /></div>
+    </div>
+
+    <div class="row rev">
+      <div class="txt">
+        <h3>🏋️ Workouts, not to-do lists</h3>
+        <p>Ask for a 10-minute session and the coach returns a sequence of drills with time budgets. Keyflux runs them back-to-back: a slim HUD shows <em>step 2 / 4</em> and the countdown, each block auto-advances when the timer ends or the passage is done, and <b>Skip</b> / <b>End</b> stay in reach. Results appear once, at the end.</p>
+        <p class="note">Every step is validated first — real drill IDs, 30–600 seconds, max six blocks — and a drill that needs telemetry you don't have yet is swapped for the nearest usable one instead of vanishing.</p>
+      </div>
+      <div class="shot"><img src="docs/workout.png" alt="Keyflux running an AI coach workout" /></div>
     </div>
   </section>
 
@@ -350,7 +362,7 @@ footer a{color:var(--text-dim)}
     <div class="grid">
       <div class="card"><div class="ico">▤</div><h3>Just open it</h3><p>Click <a href="app.html">Launch app</a>, or open <code class="mono">app.html</code> in any modern browser. That's the whole web app — no install, no build.</p></div>
       <div class="card"><div class="ico">⌨</div><h3>Native macOS app</h3><p>Clone the repo and run <code class="mono">./app/build.sh</code>. It compiles a WKWebView shell to <code class="mono">dist/Keyflux.app</code> — needs only the Xcode Command Line Tools.</p></div>
-      <div class="card"><div class="ico">✦</div><h3>Add your key</h3><p>Open the AI panel, paste an OpenRouter key, save. Or skip it entirely and use the offline coach.</p></div>
+      <div class="card"><div class="ico">✦</div><h3>Add a key — or a gateway</h3><p>Open the AI panel, paste an OpenRouter key or a local gateway URL, save. Or skip both and use the offline coach.</p></div>
     </div>
   </section>
 
@@ -377,7 +389,7 @@ footer a{color:var(--text-dim)}
     <a href="https://github.com/Sollama123/Keyflux#readme" target="_blank" rel="noopener">README</a>
     <a href="https://github.com/Sollama123/Keyflux/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
   </div>
-  <div class="wrap" style="margin-top:14px;color:var(--text-faint)"><span class="kbd" style="margin-right:10px">v1.3.0</span>Built with no dependencies. Typing engine, analytics, sound, live tracking, coach actions and the update checker all live in a single HTML file.</div>
+  <div class="wrap" style="margin-top:14px;color:var(--text-faint)"><span class="kbd" style="margin-right:10px">v1.4.0</span>Built with no dependencies. Typing engine, analytics, sound, live tracking, coach actions, workouts and the update checker all live in a single HTML file.</div>
 </footer>
 
 </body>

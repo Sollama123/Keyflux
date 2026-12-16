@@ -1,8 +1,8 @@
 {
   "name": "Keyflux",
-  "version": "1.3.0",
-  "date": "2026-12-15",
+  "version": "1.4.0",
+  "date": "2026-12-16",
   "url": "https://github.com/Sollama123/Keyflux",
   "download": "https://sollama123.github.io/Keyflux/app.html",
-  "notes": "The AI coach can now drive the app: start drills, build the roadmap, switch modes, set the pacer and change training settings from chat — with validated actions, receipt chips and an on/off switch."
+  "notes": "The coach now runs whole sessions, not just single drills: multi-drill workouts with per-block timers, auto-advance, skip/end and explicit-key drills. Plus a second AI provider — a free local OpenAI-compatible gateway with no API key, model discovery, and a same-origin proxy in the native macOS app for gateways without CORS."
 }

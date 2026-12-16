@@ -427,6 +427,21 @@ body.zen #zenPill{opacity:1;pointer-events:auto;transform:translateX(-50%)}
 body.reveal .sidebar{opacity:1;filter:none;transform:none;pointer-events:auto}
 body.reveal .layout{grid-template-columns:256px minmax(0,1fr) 330px;gap:14px}
 
+#workoutBar{
+  position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:rgba(22,25,32,.94);border:1px solid var(--border);backdrop-filter:blur(14px);
+  border-radius:14px;padding:9px 12px 9px 14px;font-size:12px;color:var(--text-dim);z-index:46;
+  opacity:0;pointer-events:none;transition:.3s var(--ease);display:flex;align-items:center;gap:11px;
+  box-shadow:var(--shadow);white-space:nowrap;
+}
+#workoutBar.show{opacity:1;pointer-events:auto;transform:translateX(-50%)}
+#workoutBar b{color:var(--text);font-weight:600}
+#workoutBar .wo-step{font-family:var(--mono);font-size:11px;color:var(--text-faint)}
+#workoutBar .wo-time{font-family:var(--mono);font-size:12px;color:var(--accent);min-width:40px;text-align:right}
+#workoutBar .wo-bar{width:84px;height:3px;border-radius:2px;background:var(--panel-3);overflow:hidden}
+#workoutBar .wo-bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s linear}
+@media (max-width:900px){#workoutBar .wo-bar{display:none}}
+
 .toast{
   position:fixed;bottom:22px;right:22px;z-index:120;
   background:rgba(22,25,32,.95);border:1px solid var(--border);border-left:3px solid var(--accent);
@@ -678,8 +693,8 @@ html.app-mode .layout{padding-top:14px}
           <button class="btn primary block" id="genDrillBtn">✦ Generate Adaptive Drill</button>
           <button class="btn block" id="openChatBtn">✦ Ask the coach (chat)</button>
           <button class="btn block" id="aiAnalyzeBtn">✦ Analyse my typing</button>
-          <button class="btn block" id="aiSettingsBtn">Manage API key</button>
-          <p class="hint" id="aiStatus">No API key set — using the built-in offline library.</p>
+          <button class="btn block" id="aiSettingsBtn">Manage AI provider</button>
+          <p class="hint" id="aiStatus">No AI provider set — using the built-in offline library.</p>
         </div>
       </div>
 
@@ -777,6 +792,16 @@ html.app-mode .layout{padding-top:14px}
   </div>
 </div>
 
+<!-- ============ COACH WORKOUT ============ -->
+<div id="workoutBar" role="status" aria-live="polite">
+  <b id="woTitle">Workout</b>
+  <span class="wo-step" id="woStep">1 / 4</span>
+  <span class="wo-bar"><i id="woBarFill"></i></span>
+  <span class="wo-time" id="woTime">0:00</span>
+  <button class="btn sm ghost" id="woSkipBtn" title="Skip this drill">Skip</button>
+  <button class="btn sm ghost" id="woStopBtn" title="End the workout">End</button>
+</div>
+
 <!-- ============ ZEN PILL ============ -->
 <div id="zenPill">◐ Zen Focus · move the mouse to an edge to reveal panels
   <button class="btn sm ghost" id="zenExitBtn" style="color:var(--accent)">Exit</button>
@@ -786,31 +811,65 @@ html.app-mode .layout{padding-top:14px}
 <div class="overlay" id="aiModal">
   <div class="modal" role="dialog" aria-modal="true">
     <div class="modal-head">
-      <h3>OpenRouter — Live AI Coach</h3><span class="grow"></span>
+      <h3 id="aiModalTitle">Live AI Coach</h3><span class="grow"></span>
       <button class="close-x" data-close="aiModal">✕</button>
     </div>
-    <p class="modal-sub">Bring your own key. Everything is stored <b>only in your browser's localStorage</b> and sent straight to OpenRouter — there is no Keyflux server.</p>
+    <p class="modal-sub" id="aiModalSub">Bring your own key, or point Keyflux at a local OpenAI-compatible gateway. Everything is stored <b>only in your browser's localStorage</b>.</p>
+
     <div class="field">
-      <label for="apiKeyInput">API key</label>
-      <div class="inline">
-        <input type="password" id="apiKeyInput" class="mono-input" placeholder="sk-or-v1-..." autocomplete="off" spellcheck="false" />
-        <button class="btn" id="toggleKeyBtn" style="flex:0 0 auto">Show</button>
+      <label>Provider</label>
+      <div class="seg" id="providerSeg">
+        <button class="seg-btn" data-provider="openrouter">OpenRouter</button>
+        <button class="seg-btn" data-provider="gateway">Local gateway</button>
       </div>
     </div>
-    <div class="field">
-      <label for="modelInput">Model</label>
-      <input type="text" id="modelInput" class="mono-input" placeholder="deepseek/deepseek-chat" spellcheck="false" />
-      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px">
-        <button class="btn sm" data-model="deepseek/deepseek-chat">deepseek/deepseek-chat</button>
-        <button class="btn sm" data-model="deepseek/deepseek-chat-v3-0324">deepseek-v3-0324</button>
-        <button class="btn sm" data-model="openai/gpt-4o-mini">gpt-4o-mini</button>
-        <button class="btn sm" data-model="anthropic/claude-3.5-haiku">claude-3.5-haiku</button>
-        <button class="btn sm" data-model="google/gemini-flash-1.5">gemini-flash-1.5</button>
+
+    <div id="orFields">
+      <div class="field">
+        <label for="apiKeyInput">API key</label>
+        <div class="inline">
+          <input type="password" id="apiKeyInput" class="mono-input" placeholder="sk-or-v1-..." autocomplete="off" spellcheck="false" />
+          <button class="btn" id="toggleKeyBtn" style="flex:0 0 auto">Show</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="modelInput">Model</label>
+        <input type="text" id="modelInput" class="mono-input" placeholder="deepseek/deepseek-chat" spellcheck="false" />
+        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px">
+          <button class="btn sm" data-model="deepseek/deepseek-chat">deepseek/deepseek-chat</button>
+          <button class="btn sm" data-model="deepseek/deepseek-chat-v3-0324">deepseek-v3-0324</button>
+          <button class="btn sm" data-model="openai/gpt-4o-mini">gpt-4o-mini</button>
+          <button class="btn sm" data-model="anthropic/claude-3.5-haiku">claude-3.5-haiku</button>
+          <button class="btn sm" data-model="google/gemini-flash-1.5">gemini-flash-1.5</button>
+        </div>
       </div>
     </div>
+
+    <div id="gatewayFields" hidden>
+      <div class="field">
+        <label for="gatewayUrlInput">Gateway URL</label>
+        <input type="text" id="gatewayUrlInput" class="mono-input" placeholder="http://127.0.0.1:8787/v1" spellcheck="false" />
+        <div class="hint" style="margin-top:7px">Any OpenAI-compatible server. <b>free-model-provider</b> listens here by default. Start it with <code>python3 gateway.py</code>.</div>
+      </div>
+      <div class="field">
+        <label for="gatewayKeyInput">Key <span style="font-weight:400;color:var(--text-faint)">— optional, most local gateways accept anything</span></label>
+        <input type="password" id="gatewayKeyInput" class="mono-input" placeholder="local" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="field">
+        <label for="gatewayModelInput">Model</label>
+        <input type="text" id="gatewayModelInput" class="mono-input" placeholder="kilo/nvidia/nemotron-3.5-super-vl:free" spellcheck="false" />
+        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;align-items:center">
+          <button class="btn sm" id="fetchModelsBtn">Fetch models</button>
+          <span class="hint" id="gatewayModelState" style="margin:0"></span>
+        </div>
+        <div id="gatewayModelList" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
+      </div>
+      <div class="note" id="gatewayHint" hidden></div>
+    </div>
+
     <div class="note" id="aiKeyState">Key status: <b>not set</b> — offline library is active.</div>
     <div class="modal-actions">
-      <button class="btn danger" id="clearKeyBtn">Clear key</button>
+      <button class="btn danger" id="clearKeyBtn">Clear</button>
       <button class="btn" id="testKeyBtn">Test connection</button>
       <button class="btn primary" id="saveAiBtn">Save</button>
     </div>
@@ -1046,7 +1105,7 @@ const LS = {
 };
 
 /* ---- version + update endpoints (static app, checked against the repo) ---- */
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const REPO_URL    = 'https://github.com/Sollama123/Keyflux';
 const UPDATE_URLS = [
   'https://sollama123.github.io/Keyflux/version.json',
@@ -1070,8 +1129,13 @@ const DEFAULT_SETTINGS = {
   volume: 0.55,
   errChime: true,
   paceChime: false,
+  /* --- AI provider: 'openrouter' (cloud BYOK) or 'gateway' (local OpenAI-compatible) --- */
+  provider: 'openrouter',
   model: 'deepseek/deepseek-chat',
   apiKey: '',
+  gatewayUrl: 'http://127.0.0.1:8787/v1',
+  gatewayKey: '',
+  gatewayModel: 'kilo/nvidia/nemotron-3.5-super-vl:free',
   customText: '',
   /* --- tracking & data --- */
   liveTrack: true,          // persist every keystroke to the stats DB as you type
@@ -1789,7 +1853,12 @@ function finishTest() {
   sessionBigrams = topEntries(sBigram, 5);
   sessionTrans   = topEntries(sTrans, 5);
   renderCoachPanel();
-  setTimeout(() => showResults(entry), 420);
+  if (workout) {
+    const lastStep = workout.index + 1 >= workout.steps.length;
+    setTimeout(() => { nextWorkoutStep(); if (lastStep) showResults(entry); }, 520);
+  } else {
+    setTimeout(() => showResults(entry), 420);
+  }
 }
 
 let sessionBigrams = [], sessionTrans = [];
@@ -1799,6 +1868,7 @@ let rafId = null;
 function tick() {
   if (started && !finished) {
     updateStats(); updatePacer();
+    if (workout) updateWorkoutTick();
     const now = performance.now();
     if (now - secMark >= 1000) {
       secMark = now;
@@ -2280,7 +2350,7 @@ function buildCommands() {
   c.push({ ic: '♪', title: 'Sound: Thocky Mechanical', run() { closeAllOverlays(); setSound('thocky'); } });
   c.push({ ic: '♪', title: 'Sound: Crisp Tactile', run() { closeAllOverlays(); setSound('crisp'); } });
   c.push({ ic: '♪', title: 'Sound: Soft Bubble', run() { closeAllOverlays(); setSound('bubble'); } });
-  c.push({ ic: '✦', title: 'OpenRouter AI settings…', sub: 'Bring your own key', run() { closeAllOverlays(); openAiModal(); } });
+  c.push({ ic: '✦', title: 'AI provider settings…', sub: 'OpenRouter key or local gateway', run() { closeAllOverlays(); openAiModal(); } });
   c.push({ ic: '▤', title: 'Open analytics dashboard', run() { closeAllOverlays(); openDashboard(); } });
   c.push({ ic: '⤓', title: 'Export stats (JSON)', run() { closeAllOverlays(); exportJSON(); } });
   c.push({ ic: '↺', title: 'Reset all statistics', run() { closeAllOverlays(); resetStats(); } });
@@ -2317,30 +2387,91 @@ $('#paletteInput').addEventListener('input', e => renderPalette(e.target.value))
 /* ================================================================
    OPENROUTER — Bring Your Own Key
    ================================================================ */
+/* ---------------------------------------------------------------- AI transport
+   Two providers share one call path:
+   - OpenRouter: cloud BYOK, key required.
+   - Gateway: any OpenAI-compatible local server (free-model-provider etc.).
+     Inside the native shell we route through the app's own /local-ai proxy so a
+     gateway without CORS headers still works. In a plain browser we call it directly. */
+function inNativeShell() {
+  return location.protocol === 'http:' && (location.hostname === '127.0.0.1' || location.hostname === 'localhost') && !!location.port && location.port !== '80';
+}
+function aiModel() {
+  return settings.provider === 'gateway'
+    ? (settings.gatewayModel || 'kilo/nvidia/nemotron-3.5-lightning:free')
+    : (settings.model || 'deepseek/deepseek-chat');
+}
+function gatewayBase() {
+  let u = String(settings.gatewayUrl || 'http://127.0.0.1:8787/v1').trim().replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(u)) u = 'http://' + u;
+  if (!/\/v\d+$/i.test(u)) u += '/v1';
+  return u;
+}
+function gatewayPath() {
+  try { return new URL(gatewayBase()).pathname.replace(/\/+$/, ''); } catch (e) { return '/v1'; }
+}
+function gatewayIsLocal() {
+  try { const h = new URL(gatewayBase()).hostname; return h === '127.0.0.1' || h === 'localhost'; } catch (e) { return false; }
+}
+function aiReady() {
+  return settings.provider === 'gateway' ? !!String(settings.gatewayUrl || '').trim() : !!settings.apiKey;
+}
+function aiEndpoint(kind) {
+  const tail = kind === 'models' ? '/models' : '/chat/completions';
+  if (settings.provider !== 'gateway') return 'https://openrouter.ai/api/v1/chat/completions';
+  if (inNativeShell() && gatewayIsLocal()) return '/local-ai' + gatewayPath() + tail;
+  return gatewayBase() + tail;
+}
+function aiHeaders() {
+  const h = { 'Content-Type': 'application/json' };
+  if (settings.provider === 'gateway') {
+    h['Authorization'] = 'Bearer ' + (String(settings.gatewayKey || '').trim() || 'local');
+  } else {
+    h['Authorization'] = 'Bearer ' + settings.apiKey;
+    h['HTTP-Referer'] = (location.origin && location.origin !== 'null') ? location.origin : 'https://keyflux.local';
+    h['X-Title'] = 'Keyflux';
+  }
+  return h;
+}
 async function callOpenRouter(messages, opts) {
   opts = opts || {};
-  if (!settings.apiKey) throw new Error('No OpenRouter API key set');
-  const body = { model: settings.model || 'deepseek/deepseek-chat', messages, temperature: opts.temperature != null ? opts.temperature : 0.85 };
+  if (!aiReady()) throw new Error(settings.provider === 'gateway' ? 'No local gateway URL set' : 'No OpenRouter API key set');
+  const body = { model: aiModel(), messages, temperature: opts.temperature != null ? opts.temperature : 0.85 };
   if (opts.json) body.response_format = { type: 'json_object' };
-  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer ' + settings.apiKey,
-      'HTTP-Referer': (location.origin && location.origin !== 'null') ? location.origin : 'https://keyflux.local',
-      'X-Title': 'Keyflux'
-    },
-    body: JSON.stringify(body)
-  });
+  let res;
+  try {
+    res = await fetch(aiEndpoint('chat'), { method: 'POST', headers: aiHeaders(), body: JSON.stringify(body) });
+  } catch (err) {
+    if (settings.provider === 'gateway' && !inNativeShell()) {
+      throw new Error('could not reach the gateway — a browser tab can\'t call it directly because it sends no CORS headers. Run the Keyflux .app (it proxies the gateway same-origin), or use a gateway that allows your origin.');
+    }
+    throw err;
+  }
   if (!res.ok) {
     let msg = res.status + ' ' + res.statusText;
     try { const j = await res.json(); if (j.error && j.error.message) msg = j.error.message; } catch (e) {}
+    if (settings.provider === 'gateway' && (res.status === 403 || res.status === 0 || res.status === 501)) {
+      msg += ' — the gateway refused this origin (CORS). Use the Keyflux .app, or start a gateway that sends Access-Control-Allow-Origin.';
+    }
     throw new Error(msg);
   }
   const json = await res.json();
   const content = json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content;
   if (!content) throw new Error('Model returned an empty response');
   return content;
+}
+async function fetchGatewayModels() {
+  let res;
+  try {
+    res = await fetch(aiEndpoint('models'), { headers: aiHeaders() });
+  } catch (err) {
+    if (!inNativeShell()) throw new Error('blocked by CORS — use the Keyflux .app, or a gateway that sends Access-Control-Allow-Origin');
+    throw err;
+  }
+  if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
+  const json = await res.json();
+  const list = (json.data || json.models || []).map(m => typeof m === 'string' ? m : (m.id || m.name)).filter(Boolean);
+  return list;
 }
 function parseJsonLoose(s) {
   s = String(s).trim();
@@ -2361,8 +2492,8 @@ const DRILL_SYSTEM =
   'Keep "text" under 50 words and free of quotation marks.';
 
 async function generateDrill() {
-  if (!settings.apiKey) {
-    toast('Add your OpenRouter key for the live AI coach — showing the offline library meanwhile.', 'bad');
+  if (!aiReady()) {
+    toast('Add an AI provider for the live coach — showing the offline library meanwhile.', 'bad');
     setMode('ai'); aiPassage = null; aiCoach = null; aiLabel = null; startTest('ai'); openAiModal(); return;
   }
   const btn = $('#genDrillBtn'); const old = btn.innerHTML;
@@ -2399,35 +2530,96 @@ async function generateDrill() {
 }
 
 /* ---------------------------------------------------------------- AI modal */
+function syncProviderUi() {
+  const gw = settings.provider === 'gateway';
+  $$('#providerSeg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.provider === settings.provider));
+  const or = $('#orFields'), gf = $('#gatewayFields');
+  if (or) or.hidden = gw;
+  if (gf) gf.hidden = !gw;
+  $('#aiModalTitle').textContent = gw ? 'Local AI Gateway' : 'OpenRouter — Live AI Coach';
+  $('#aiModalSub').innerHTML = gw
+    ? 'Point Keyflux at any OpenAI-compatible server on your machine — like <b>free-model-provider</b>. In the native app Keyflux proxies it for you, so browser CORS rules never apply.'
+    : 'Bring your own key. Everything is stored <b>only in your browser\'s localStorage</b> and sent straight to OpenRouter — there is no Keyflux server.';
+  const hint = $('#gatewayHint');
+  if (hint) {
+    const native = inNativeShell();
+    hint.hidden = native;
+    hint.innerHTML = '⚠ Browser build: the gateway must allow this page\'s origin (<b>' + escapeHtml(location.origin === 'null' ? 'file://' : location.origin) + '</b>). ' +
+      'The stock gateway sends no CORS headers, so use the <b>Keyflux .app</b> — it proxies requests same-origin.';
+  }
+  updateKeyState();
+}
 function updateKeyState() {
-  const has = !!settings.apiKey;
-  $('#aiKeyState').innerHTML = 'Key status: <b>' + (has ? 'set' : 'not set') + '</b>' + (has ? ' — the live AI coach is active.' : ' — the offline library is active.');
+  const gw = settings.provider === 'gateway';
+  const has = aiReady();
+  $('#aiKeyState').innerHTML = gw
+    ? 'Gateway status: <b>' + (has ? 'configured' : 'no URL') + '</b>' + (has ? ' — ' + escapeHtml(gatewayBase()) + ' · ' + escapeHtml(aiModel()) : ' — offline library is active.')
+    : 'Key status: <b>' + (has ? 'set' : 'not set') + '</b>' + (has ? ' — the live AI coach is active.' : ' — the offline library is active.');
   $('#aiStatus').innerHTML = has
-    ? 'Live coach ready on <b>' + escapeHtml(settings.model) + '</b>.'
-    : 'No API key set — using the built-in offline library.';
+    ? 'Live coach ready on <b>' + escapeHtml(aiModel()) + '</b>' + (gw ? ' via local gateway' : '') + '.'
+    : 'No AI provider configured — using the built-in offline library.';
 }
 function openAiModal() {
   $('#apiKeyInput').value = settings.apiKey || '';
   $('#modelInput').value = settings.model || 'deepseek/deepseek-chat';
-  updateKeyState(); openOverlay('aiModal');
+  $('#gatewayUrlInput').value = settings.gatewayUrl || 'http://127.0.0.1:8787/v1';
+  $('#gatewayKeyInput').value = settings.gatewayKey || '';
+  $('#gatewayModelInput').value = settings.gatewayModel || 'kilo/nvidia/nemotron-3.5-lightning:free';
+  syncProviderUi(); openOverlay('aiModal');
 }
 function saveAiSettings() {
+  settings.provider = settings.provider === 'gateway' ? 'gateway' : 'openrouter';
   settings.apiKey = $('#apiKeyInput').value.trim();
   settings.model = ($('#modelInput').value.trim() || 'deepseek/deepseek-chat');
-  persistSettings(); updateKeyState(); renderCoachPanel(); closeOverlay('aiModal');
-  toast(settings.apiKey ? 'OpenRouter key saved locally' : 'Key cleared', 'good');
+  settings.gatewayUrl = $('#gatewayUrlInput').value.trim() || 'http://127.0.0.1:8787/v1';
+  settings.gatewayKey = $('#gatewayKeyInput').value.trim();
+  settings.gatewayModel = ($('#gatewayModelInput').value.trim() || 'kilo/nvidia/nemotron-3.5-lightning:free');
+  persistSettings(); updateKeyState(); renderCoachPanel(); renderChat(); closeOverlay('aiModal');
+  const label = settings.provider === 'gateway' ? 'Local gateway saved' : (settings.apiKey ? 'OpenRouter key saved locally' : 'Key cleared');
+  toast(label, 'good');
 }
 async function testConnection() {
   const btn = $('#testKeyBtn'); const old = btn.textContent; btn.disabled = true; btn.textContent = 'Testing…';
-  const savedKey = settings.apiKey, savedModel = settings.model;
-  settings.apiKey = $('#apiKeyInput').value.trim() || settings.apiKey;
-  settings.model = $('#modelInput').value.trim() || settings.model;
+  const saved = { provider: settings.provider, apiKey: settings.apiKey, model: settings.model, gatewayUrl: settings.gatewayUrl, gatewayKey: settings.gatewayKey, gatewayModel: settings.gatewayModel };
+  settings.provider = settings.provider === 'gateway' ? 'gateway' : 'openrouter';
+  if (settings.provider === 'gateway') {
+    settings.gatewayUrl = $('#gatewayUrlInput').value.trim() || saved.gatewayUrl;
+    settings.gatewayKey = $('#gatewayKeyInput').value.trim();
+    settings.gatewayModel = $('#gatewayModelInput').value.trim() || saved.gatewayModel;
+  } else {
+    settings.apiKey = $('#apiKeyInput').value.trim() || settings.apiKey;
+    settings.model = $('#modelInput').value.trim() || settings.model;
+  }
   try {
     const out = await callOpenRouter([{ role: 'user', content: 'Reply with the single word: ready' }], { temperature: 0 });
     toast('Connected — model replied "' + out.trim().slice(0, 20) + '"', 'good');
   } catch (err) {
     toast('Connection failed: ' + err.message, 'bad');
-    settings.apiKey = savedKey; settings.model = savedModel;
+    Object.assign(settings, saved);
+  } finally { btn.disabled = false; btn.textContent = old; }
+}
+async function loadGatewayModels() {
+  const btn = $('#fetchModelsBtn'); if (!btn) return;
+  const state = $('#gatewayModelState'), list = $('#gatewayModelList');
+  const old = btn.textContent; btn.disabled = true; btn.textContent = 'Fetching…';
+  const savedUrl = settings.gatewayUrl, savedKey = settings.gatewayKey;
+  settings.gatewayUrl = $('#gatewayUrlInput').value.trim() || savedUrl;
+  settings.gatewayKey = $('#gatewayKeyInput').value.trim();
+  try {
+    const models = await fetchGatewayModels();
+    settings.gatewayUrl = savedUrl; settings.gatewayKey = savedKey;
+    state.textContent = models.length + ' models';
+    const free = models.filter(m => /:free$/i.test(m)).slice(0, 14);
+    const rest = models.filter(m => !/:free$/i.test(m)).slice(0, 6);
+    const show = (free.length ? free : models.slice(0, 20)).concat(free.length ? rest : []);
+    list.innerHTML = show.map(m => '<button class="btn sm" data-gwmodel="' + escapeHtml(m) + '">' + escapeHtml(m.replace(/^kilo\//, '').replace(/:free$/, ' · free')) + '</button>').join('');
+    $$('#gatewayModelList [data-gwmodel]').forEach(b => b.addEventListener('click', () => {
+      $('#gatewayModelInput').value = b.dataset.gwmodel; settings.gatewayModel = b.dataset.gwmodel;
+    }));
+    if (!show.length) state.textContent = 'Gateway returned no models';
+  } catch (err) {
+    settings.gatewayUrl = savedUrl; settings.gatewayKey = savedKey;
+    state.textContent = 'Could not reach gateway — ' + err.message;
   } finally { btn.disabled = false; btn.textContent = old; }
 }
 
@@ -2488,7 +2680,7 @@ const CHAT_SYSTEM =
    from the visible text, validate every field against a whitelist and
    execute it. Offline mode uses a small intent parser for the same verbs.
    ================================================================ */
-const CHAT_ACTION_TYPES = ['drill', 'ai_drill', 'mode', 'roadmap', 'analyze', 'lab', 'settings', 'dashboard', 'target', 'setting', 'custom_text', 'restart', 'zen'];
+const CHAT_ACTION_TYPES = ['drill', 'workout', 'ai_drill', 'mode', 'roadmap', 'analyze', 'lab', 'settings', 'dashboard', 'target', 'setting', 'custom_text', 'restart', 'zen'];
 const CHAT_MODE_LABEL = { ai: 'AI Drill', quotes: 'Quotes', code: 'Code', custom: 'Custom text' };
 const CHAT_SETTING_SPECS = {
   strict: { type: 'bool' }, flow: { type: 'bool' }, zenAuto: { type: 'bool' },
@@ -2508,11 +2700,14 @@ const CHAT_ACTION_DOC =
   '\n\n--- ACTIONS YOU CAN PERFORM ---\n' +
   'You can control the app. When (and only when) the user asks you to DO something — "give me drills", "start the bigram drill", ' +
   '"make my roadmap", "set my target to 90", "turn on strict mode" — end your reply with ONE fenced block exactly like:\n' +
-  '```actions\n[{"type":"drill","id":"bigrams"}]\n```\n' +
-  'Rules: at most 2 actions; a valid JSON array; never mention the block in your prose; the prose must stand on its own. ' +
+  '```actions\n[{"type":"workout","steps":[{"drill":"bigrams","seconds":180},{"drill":"weakkeys","seconds":180}]}]\n```\n' +
+  'Rules: at most 3 actions; a valid JSON array; never mention the block in your prose; the prose must stand on its own. ' +
   'If they are only asking a question or for advice, emit NO block.\n' +
+  'CRITICAL: never write out a multi-part drill plan and then emit only one drill. If your prose lists steps, you MUST emit a single ' +
+  '"workout" action containing every step, with a realistic time budget in seconds. Do not also emit separate drill actions for those steps.\n' +
   'Action types:\n' +
-  '- {"type":"drill","id":"weakkeys|bigrams|finger|homerow|numbers|common|capitals|punctuation"} — load a drill immediately.\n' +
+  '- {"type":"drill","id":"weakkeys|bigrams|finger|homerow|numbers|common|capitals|punctuation","keys":["j","e","i"]} — load a drill immediately. "keys" is optional; use it when the user names specific letters to drill.\n' +
+  '- {"type":"workout","steps":[{"drill":"bigrams","seconds":180},{"drill":"weakkeys","seconds":180}]} — run a sequence of 1–6 drills back-to-back with timers. Use this for any "today\'s drills" / "10-minute plan" request. seconds is 30–600.\n' +
   '- {"type":"ai_drill"} — generate a fresh AI passage from their weak spots (needs a key).\n' +
   '- {"type":"mode","mode":"quotes|code|ai|custom"} — switch mode and start a test.\n' +
   '- {"type":"roadmap"} — open their data-driven improvement roadmap.\n' +
@@ -2533,6 +2728,7 @@ function chatSystemMessage() {
 function chatActionPending(a) {
   switch (a && a.type) {
     case 'drill': { const d = drillById(String(a.id || '')); return d ? 'Loading ' + d.name + '…' : 'Loading drill…'; }
+    case 'workout': return 'Building your workout…';
     case 'ai_drill': return 'Building an AI drill…';
     case 'mode': return 'Switching mode…';
     case 'roadmap': return 'Opening your roadmap…';
@@ -2613,12 +2809,20 @@ async function runChatAction(a) {
     case 'drill': {
       const d = drillById(String(a.id || ''));
       if (!d) return fail('Unknown drill “' + String(a.id || '') + '”');
-      if (!d.available()) return fail(d.name + ' needs more typing data first');
-      closeAllOverlays(); startDrillById(d.id);
-      return { ok: true, label: 'Started drill · ' + d.name };
+      const keys = Array.isArray(a.keys) ? a.keys.slice(0, 6) : [];
+      if (!keys.length && !d.available()) return fail(d.name + ' needs more typing data first');
+      if (keys.length && !buildKeyDrill(keys)) return fail('No usable letters in that drill request');
+      closeAllOverlays(); startDrillById(d.id, keys);
+      return { ok: true, label: 'Started drill · ' + (keys.length ? 'keys ' + keys.join(' ') : d.name) };
+    }
+    case 'workout': {
+      const steps = cleanWorkoutSteps(a.steps);
+      if (!steps.length) return fail('That workout had no valid drills');
+      const n = startWorkout(steps);
+      return n ? { ok: true, label: 'Started workout · ' + n + ' drills · ' + Math.round(steps.reduce((x, st) => x + st.seconds, 0) / 60) + ' min' } : fail('Could not start that workout');
     }
     case 'ai_drill': {
-      if (!settings.apiKey) { closeAllOverlays(); openAiModal(); return fail('AI drill needs an OpenRouter key'); }
+      if (!aiReady()) { closeAllOverlays(); openAiModal(); return fail('AI drill needs a provider — add a key or a local gateway'); }
       closeAllOverlays(); await generateDrill();
       return { ok: true, label: 'Built an AI drill from your weak spots' };
     }
@@ -2631,7 +2835,7 @@ async function runChatAction(a) {
     }
     case 'roadmap': closeAllOverlays(); openRoadmap(); return { ok: true, label: 'Opened your improvement roadmap' };
     case 'analyze': {
-      if (!settings.apiKey) { closeAllOverlays(); openAiModal(); return fail('Deep analysis needs an OpenRouter key'); }
+      if (!aiReady()) { closeAllOverlays(); openAiModal(); return fail('Deep analysis needs a provider — add a key or a local gateway'); }
       closeAllOverlays(); await analyzeTyping();
       return { ok: true, label: 'Deep analysis added to your roadmap' };
     }
@@ -2722,12 +2926,13 @@ function renderChat() {
     log.innerHTML = chatHistory.map(m => chatMsgHtml(m.role === 'user' ? 'user' : 'ai', m.content, m.acts)).join('');
   }
   log.scrollTop = log.scrollHeight;
-  const has = !!settings.apiKey;
-  $('#chatSource').textContent = has ? 'AI' : 'Offline';
+  const has = aiReady();
+  const gw = settings.provider === 'gateway';
+  $('#chatSource').textContent = has ? (gw ? 'Local' : 'AI') : 'Offline';
   $('#chatSource').className = has ? 'badge' : 'badge violet';
   $('#chatSub').innerHTML = has
-    ? 'Connected to <b>' + escapeHtml(settings.model) + '</b>. Ask anything — or tell the coach what to do: <i>“give me today\'s drills”</i>, <i>“build my roadmap”</i>, <i>“set my target to 95”</i>.'
-    : 'Running <b>offline</b> (data-driven tips from your own sessions). Add an OpenRouter key in <b>Manage API key</b> for a live conversational coach.';
+    ? 'Connected to <b>' + escapeHtml(aiModel()) + '</b>' + (gw ? ' via your local gateway' : '') + '. Ask anything — or tell the coach what to do: <i>“give me today\'s drills”</i>, <i>“build my roadmap”</i>, <i>“set my target to 95”</i>.'
+    : 'Running <b>offline</b> (data-driven tips from your own sessions). Add an OpenRouter key or point at a local gateway in <b>Manage AI provider</b> for a live conversational coach.';
   updateChatControl();
 }
 function updateChatControl() {
@@ -2834,18 +3039,29 @@ function parseOfflineIntent(q) {
   if (mt) { const w = parseInt(mt[1], 10); if (w >= 40 && w <= 220) add({ type: 'target', wpm: w }); }
 
   if (wants && /\bdrills?\b/.test(t)) {
-    let id = null;
-    if (/bigram/.test(t)) id = 'bigrams';
-    else if (/finger/.test(t)) id = 'finger';
-    else if (/home\s*row/.test(t)) id = 'homerow';
-    else if (/number|digit/.test(t)) id = 'numbers';
-    else if (/capital|shift/.test(t)) id = 'capitals';
-    else if (/punct/.test(t)) id = 'punctuation';
-    else if (/common|word/.test(t)) id = 'common';
-    else if (/weak/.test(t)) id = 'weakkeys';
-    let d = id ? drillById(id) : null;
-    if (!d || !avail(d)) { const rec = recommendedDrills()[0]; d = rec ? drillById(rec.id) : drillById('homerow'); }
-    if (d) add({ type: 'drill', id: d.id });
+    // A whole-session ask becomes a runnable workout, not a single drill.
+    if (/today|workout|routine|minute|whole|full|session|plan/.test(t)) {
+      let rec = recommendedDrills().slice(0, 3);
+      if (rec.length < 2) rec = [{ id: 'homerow' }, { id: 'common' }, { id: 'punctuation' }];
+      add({ type: 'workout', steps: rec.map((r, i) => ({ drill: r.id, seconds: i === 0 ? 180 : 120 })) });
+    }
+    if (!acts.some(a => a.type === 'workout')) {
+      let id = null;
+      if (/bigram/.test(t)) id = 'bigrams';
+      else if (/finger/.test(t)) id = 'finger';
+      else if (/home\s*row/.test(t)) id = 'homerow';
+      else if (/number|digit/.test(t)) id = 'numbers';
+      else if (/capital|shift/.test(t)) id = 'capitals';
+      else if (/punct/.test(t)) id = 'punctuation';
+      else if (/common|word/.test(t)) id = 'common';
+      else if (/weak/.test(t)) id = 'weakkeys';
+      let d = id ? drillById(id) : null;
+      if (!d || !avail(d)) { const rec = recommendedDrills()[0]; d = rec ? drillById(rec.id) : drillById('homerow'); }
+      // "drill my weak keys (j e i)" — honour the explicit letters.
+      const km = t.match(/\b(?:weak\s+keys?|keys?)\s+((?:[a-z]\s+){1,5}[a-z])\b/);
+      const keys = km ? km[1].trim().split(/\s+/).slice(0, 6) : [];
+      if (d) add({ type: 'drill', id: d.id, keys: keys.length ? keys : undefined });
+    }
   }
   if (wants && /\broadmap\b|\bplan\b/.test(t)) add({ type: 'roadmap' });
   if (wants && /\bpractice lab\b|\blab\b/.test(t)) add({ type: 'lab' });
@@ -2895,7 +3111,7 @@ async function sendChat(text) {
 
   let reply, acts = [];
   try {
-    if (settings.apiKey) {
+    if (aiReady()) {
       const msgs = [{ role: 'system', content: chatSystemMessage() }]
         .concat(chatHistory.slice(-12).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content })));
       reply = await callOpenRouter(msgs, { temperature: 0.7 });
@@ -3082,9 +3298,9 @@ function renderLab() {
       (ok ? 'Start drill' : 'Finish a test to unlock') + '</button></div>';
   }).join('');
 }
-function startDrillById(id) {
+function startDrillById(id, keys) {
   const d = drillById(id); if (!d) return;
-  const built = d.build();
+  const built = (keys && keys.length) ? buildKeyDrill(keys) : d.build();
   if (!built || !built.text) { toast('Not enough data for that drill yet — finish a test first.', 'bad'); return; }
   drillText = built.text; drillLabel = built.label;
   closeAllOverlays();
@@ -3092,6 +3308,120 @@ function startDrillById(id) {
   $$('#modeSeg .seg-btn').forEach(b => b.classList.remove('active'));
   startTest('drill');
   toast('Drill loaded · ' + built.label, 'good');
+}
+
+/* ---------------------------------------------------------------- coach workout
+   A workout is an ordered list of drills with a time budget per step. It starts
+   the first drill, shows a small progress bar, and rolls into the next step when
+   the timer runs out or the passage is finished. This is what lets the coach run
+   a whole "10-minute plan" instead of only naming it. */
+let workout = null;
+const WORKOUT_MAX_STEPS = 6;
+const WORKOUT_MIN_SEC = 30;
+const WORKOUT_MAX_SEC = 600;
+
+function fmtClock(sec) {
+  sec = Math.max(0, Math.round(sec));
+  return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+}
+function buildKeyDrill(rawKeys) {
+  const keys = (rawKeys || []).map(k => String(k).toLowerCase()).filter(k => /^[a-z0-9;',./]$/.test(k));
+  const uniq = Array.from(new Set(keys)).slice(0, 6);
+  if (!uniq.length) return null;
+  let text = asDrill(WORD_BANK.filter(w => uniq.some(k => w.indexOf(k) >= 0)), 48);
+  if (!text) {
+    const out = [];
+    for (let i = 0; i < 48; i++) {
+      let w = ''; const len = 3 + (i % 3);
+      for (let j = 0; j < len; j++) w += uniq[(i + j) % uniq.length];
+      out.push(w);
+    }
+    text = asDrill(out, 48);
+  }
+  return text ? { text, label: 'Targeting keys: ' + uniq.join(' ') } : null;
+}
+function cleanWorkoutSteps(steps) {
+  const out = [];
+  const basics = ['homerow', 'common', 'punctuation', 'capitals', 'numbers'];
+  (Array.isArray(steps) ? steps : []).forEach(s => {
+    if (out.length >= WORKOUT_MAX_STEPS) return;
+    const want = drillById(String((s && (s.drill || s.id)) || ''));
+    if (!want) return;
+    let use = want, built = want.build();
+    if (!built || !built.text) {
+      // A drill that needs telemetry (bigrams, weak keys) should not vanish from
+      // the plan — swap in the closest always-available drill instead.
+      use = null;
+      const preferred = { bigrams: 'common', weakkeys: 'homerow', finger: 'homerow' }[want.id];
+      for (const id of (preferred ? [preferred].concat(basics) : basics)) {
+        const cand = drillById(id);
+        if (!cand || (out.length && out[out.length - 1].id === cand.id)) continue;
+        const bb = cand.build();
+        if (bb && bb.text) { use = cand; built = bb; break; }
+      }
+      if (!use) return;
+    }
+    const seconds = Math.max(WORKOUT_MIN_SEC, Math.min(WORKOUT_MAX_SEC, Math.round(Number(s.seconds) || 120)));
+    out.push({ id: use.id, name: use.name, seconds, text: built.text, label: built.label });
+  });
+  return out;
+}
+function startWorkout(steps) {
+  const clean = cleanWorkoutSteps(steps);
+  if (!clean.length) return 0;
+  workout = { steps: clean, index: 0 };
+  startWorkoutStep();
+  return clean.length;
+}
+function startWorkoutStep() {
+  if (!workout) return;
+  const step = workout.steps[workout.index];
+  const built = { text: step.text, label: step.label };
+  if (!built.text) { nextWorkoutStep(); return; }
+  drillText = built.text; drillLabel = built.label;
+  closeAllOverlays();
+  settings.mode = 'drill'; persistSettings();
+  $$('#modeSeg .seg-btn').forEach(b => b.classList.remove('active'));
+  startTest('drill');
+  renderWorkoutBar();
+  toast('Workout · step ' + (workout.index + 1) + ' of ' + workout.steps.length + ' — ' + step.name, 'good');
+}
+function renderWorkoutBar() {
+  const bar = $('#workoutBar'); if (!bar) return;
+  if (!workout) { bar.classList.remove('show'); return; }
+  const step = workout.steps[workout.index];
+  bar.classList.add('show');
+  $('#woTitle').textContent = step.name;
+  $('#woStep').textContent = (workout.index + 1) + ' / ' + workout.steps.length;
+  $('#woTime').textContent = fmtClock(step.seconds);
+  $('#woBarFill').style.width = '0%';
+}
+function updateWorkoutTick() {
+  if (!workout || !started || finished) return;
+  const step = workout.steps[workout.index]; if (!step) return;
+  const elapsed = Math.max(0, (performance.now() - (startTime || performance.now())) / 1000);
+  const left = step.seconds - elapsed;
+  const t = $('#woTime'); if (t) t.textContent = fmtClock(left);
+  const fill = $('#woBarFill'); if (fill) fill.style.width = Math.min(100, elapsed / step.seconds * 100) + '%';
+  if (left <= 0) nextWorkoutStep();
+}
+function nextWorkoutStep() {
+  if (!workout) return;
+  workout.index++;
+  if (workout.index >= workout.steps.length) {
+    const n = workout.steps.length;
+    workout = null;
+    renderWorkoutBar();
+    toast('Workout complete — ' + n + ' drills done', 'good');
+    return;
+  }
+  startWorkoutStep();
+}
+function endWorkout() {
+  if (!workout) return;
+  workout = null;
+  renderWorkoutBar();
+  toast('Workout ended', 'good');
 }
 
 /* ================================================================
@@ -3224,8 +3554,8 @@ function aiPayload() {
   };
 }
 async function analyzeTyping() {
-  if (!settings.apiKey) {
-    toast('Add your OpenRouter key for a deep AI analysis — showing the offline roadmap meanwhile.', 'bad');
+  if (!aiReady()) {
+    toast('Add an AI provider for a deep analysis — showing the offline roadmap meanwhile.', 'bad');
     if (!document.getElementById('roadmapModal').classList.contains('open')) openRoadmap();
     openAiModal(); return;
   }
@@ -3314,6 +3644,8 @@ function wireUI() {
   $('#errChime').addEventListener('change', e => { settings.errChime = e.target.checked; persistSettings(); });
   $('#paceChime').addEventListener('change', e => { settings.paceChime = e.target.checked; persistSettings(); });
 
+  if ($('#woSkipBtn')) $('#woSkipBtn').addEventListener('click', () => { if (workout) nextWorkoutStep(); });
+  if ($('#woStopBtn')) $('#woStopBtn').addEventListener('click', endWorkout);
   $('#genDrillBtn').addEventListener('click', generateDrill);
   $('#aiAnalyzeBtn').addEventListener('click', analyzeTyping);
   $('#aiSettingsBtn').addEventListener('click', openAiModal);
@@ -3338,9 +3670,18 @@ function wireUI() {
 
   $('#toggleKeyBtn').addEventListener('click', () => { const inp = $('#apiKeyInput'); const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; $('#toggleKeyBtn').textContent = show ? 'Hide' : 'Show'; });
   $$('#aiModal [data-model]').forEach(b => b.addEventListener('click', () => { $('#modelInput').value = b.dataset.model; }));
+  $$('#providerSeg .seg-btn').forEach(b => b.addEventListener('click', () => { settings.provider = b.dataset.provider; persistSettings(); syncProviderUi(); }));
   $('#saveAiBtn').addEventListener('click', saveAiSettings);
-  $('#clearKeyBtn').addEventListener('click', () => { settings.apiKey = ''; $('#apiKeyInput').value = ''; persistSettings(); updateKeyState(); toast('Key removed', 'good'); });
+  $('#clearKeyBtn').addEventListener('click', () => {
+    if (settings.provider === 'gateway') {
+      settings.gatewayUrl = ''; settings.gatewayKey = ''; $('#gatewayUrlInput').value = ''; $('#gatewayKeyInput').value = ''; $('#gatewayModelList').innerHTML = '';
+      persistSettings(); updateKeyState(); renderChat(); toast('Gateway cleared — offline coach active', 'good');
+    } else {
+      settings.apiKey = ''; $('#apiKeyInput').value = ''; persistSettings(); updateKeyState(); renderChat(); toast('Key removed', 'good');
+    }
+  });
   $('#testKeyBtn').addEventListener('click', testConnection);
+  if ($('#fetchModelsBtn')) $('#fetchModelsBtn').addEventListener('click', loadGatewayModels);
 
   $('#pasteUseBtn').addEventListener('click', usePasted);
   $('#exportBtn').addEventListener('click', exportJSON);

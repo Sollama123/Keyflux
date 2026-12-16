@@ -2,7 +2,7 @@
 
 **A minimalist, AI-coached typing trainer engineered to take intermediate typists (70+ WPM) past the 100 WPM barrier.**
 
-Keyflux is a single, self-contained HTML file. No build step, no npm, no bundler, no server — open it and type. It pairs a fast, strict, real-world typing engine with deep telemetry (keystroke heatmap, bigram latency, finger-transition analysis), a ghost pacer you race in real time, a zero-dependency Web Audio key-sound synthesizer, a **Practice Lab** that generates drills from the exact keys you fumble, a data-driven **Improvement Roadmap**, and a live **OpenRouter AI coach** that reads your telemetry, writes a plan to fix it, **chats with you** about your typing — and can **actually drive the app** for you.
+Keyflux is a single, self-contained HTML file. No build step, no npm, no bundler, no server — open it and type. It pairs a fast, strict, real-world typing engine with deep telemetry (keystroke heatmap, bigram latency, finger-transition analysis), a ghost pacer you race in real time, a zero-dependency Web Audio key-sound synthesizer, a **Practice Lab** that generates drills from the exact keys you fumble, a data-driven **Improvement Roadmap**, and a live **AI coach** that reads your telemetry, writes a plan to fix it, **chats with you** about your typing — and **actually runs the plan**: it starts drills, sets your pacer, and executes multi-drill **workouts** on a timer. Use your own OpenRouter key, or point it at a **free local model** with no key at all.
 
 > **Live:** [landing & features](https://sollama123.github.io/Keyflux/) · [launch the app](https://sollama123.github.io/Keyflux/app.html) · [source](https://github.com/Sollama123/Keyflux)
 
@@ -13,6 +13,8 @@ Keyflux is a single, self-contained HTML file. No build step, no npm, no bundler
 ![No build step](https://img.shields.io/badge/build%20step-none-a37bff?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 ![PRs Welcome](https://img.shields.io/badge/PRs-welcome-success?style=flat-square)
+![AI](https://img.shields.io/badge/AI-BYOK%20or%20local-ff8a5c?style=flat-square)
+![Works offline](https://img.shields.io/badge/offline-yes-3ddc97?style=flat-square)
 
 ---
 
@@ -35,10 +37,17 @@ Most typing sites are built for beginners — they get you to 60 WPM and stop be
 - **Fluid sliding caret** with smooth line-scrolling for long passages and code.
 - Live **WPM / raw WPM / accuracy / consistency / timer / word counter**.
 
-### ✦ OpenRouter Live AI Coach (BYOK)
-- Paste your own OpenRouter key in the **AI** modal — stored **only in `localStorage`**, sent straight to OpenRouter, never to any Keyflux server (there isn't one).
-- Pick a model — default `deepseek/deepseek-chat`, and the field is fully editable (plus quick presets).
-- **AI Adaptive Drill**: Keyflux sends your *Top 5 slowest bigrams, missed characters, weak keys, current WPM, accuracy and target WPM* to OpenRouter and asks for a strict JSON object:
+### ✦ AI Coach — bring a key, or run a free local model
+Two providers, one coach. Pick a side in the **AI** modal:
+
+| Provider | What you need | Good for |
+| --- | --- | --- |
+| **OpenRouter** (BYOK) | An [OpenRouter key](https://openrouter.ai/keys); key stays in `localStorage` and goes straight to OpenRouter | The strongest models, no local setup |
+| **Local gateway** | Any OpenAI-compatible server at `http://127.0.0.1:8787/v1` — e.g. [free-model-provider](https://github.com/OLLAMA123/free-model-provider) — **no key** | Free, private, offline-friendly; works out of the box in the native app |
+
+- Paste a key or a gateway URL in the **AI** modal — stored **only in `localStorage`**, never sent to any Keyflux server (there isn't one).
+- Pick a model — default `deepseek/deepseek-chat` on OpenRouter, `kilo/nvidia/nemotron-3.5-super-vl:free` on a local gateway. Both fields are fully editable, and **Fetch models** lists what your gateway actually serves.
+- **AI Adaptive Drill**: Keyflux sends your *Top 5 slowest bigrams, missed characters, weak keys, current WPM, accuracy and target WPM* to the model and asks for a strict JSON object:
 
   ```json
   {
@@ -51,7 +60,7 @@ Most typing sites are built for beginners — they get you to 60 WPM and stop be
   The generated paragraph becomes your next test; the feedback and label appear in the coach panel.
 - **Analyse my typing**: a second, deeper action sends your *full* telemetry (WPM, accuracy, consistency, slowest bigrams, missed characters, worst transitions, weak keys, recent trend) and returns a structured plan — a blunt summary, **strengths**, **weaknesses**, a 3–5 step **roadmap**, and a **weekly plan**. It renders right inside the Improvement Roadmap modal.
 - **Chat coach** — a full conversational panel (`✦ Ask the coach`, the palette, or the sidebar). Ask *"why am I stuck at 80 WPM?"*, *"what should I drill today?"*, *"how do I fix my accuracy?"* or *"plan my week"*. The coach is fed a live snapshot of your telemetry as its system context, so it answers with **your** keys, bigrams and numbers — and it keeps the conversation thread. **Without a key it still works**: a data-driven offline coach answers the same questions heuristically from your sessions.
-- **Coach actions** — the coach doesn't just talk. Say *"give me today's drills"* and a drill starts; *"build my roadmap"* and the roadmap opens; *"set my target to 95"* and the ghost pacer moves. See below.
+- **Coach actions** — the coach doesn't just talk. Say *"give me today's drills"* and a **timed workout** starts; *"build my roadmap"* and the roadmap opens; *"drill my weak keys j e i"* and a passage built from those letters loads; *"set my target to 95"* and the ghost pacer moves. See below.
 - **Works fully offline.** A rich built-in bank of **30+ realistic quotes and programming snippets** (JavaScript, Python, SQL, Rust) plus the offline roadmap and offline chat coach mean anyone cloning this repo can train immediately — no key required.
 
 ### ⚡ Coach Actions — the AI can actually drive the app
@@ -59,7 +68,9 @@ Ask for something and it happens. The model replies in normal prose and ends wit
 
 | Say this | What runs |
 | --- | --- |
-| *"give me today's drills"* / *"drill my weak keys"* | Starts the matching Practice Lab drill (weak keys, bigrams, finger, home row, numbers, capitals, punctuation) |
+| *"give me today's drills"* / *"plan my next 10 minutes"* | Starts a **workout**: 1–6 drills back-to-back with a timer per block |
+| *"drill my weak keys (j e i)"* | Builds a passage from those exact letters and starts it |
+| *"start the bigram drill"* | Starts the matching Practice Lab drill (weak keys, bigrams, finger, home row, numbers, capitals, punctuation) |
 | *"build my roadmap"* | Opens the data-driven Improvement Roadmap |
 | *"analyse my typing"* | Runs the deep AI analysis and renders the plan |
 | *"start a quotes test"* / *"code test"* | Switches mode and starts the test |
@@ -68,11 +79,22 @@ Ask for something and it happens. The model replies in normal prose and ends wit
 | *"open the lab"* / *"open settings"* / *"dashboard"* | Opens that view |
 | *"restart"* / *"zen on"* | Restarts the test / toggles Zen Focus |
 
-Guardrails: every action is checked against a whitelist with typed values, capped at two per reply, and the coach **cannot** clear your data, export files or touch your API key. Turn the whole capability off with **Settings → Tracking → Let the coach control the app**, or the `⚡ Actions` pill in the chat footer. Offline, the same imperatives are parsed locally so the buttons still work without a key.
+Guardrails: every action is checked against a whitelist with typed values, capped at three per reply, and the coach **cannot** clear your data, export files, spend money or touch your API key. Workout steps are validated (real drill IDs, 30–600 s each, max 6) and drills that need telemetry you don't have yet are swapped for the closest always-available drill instead of silently skipped. Turn the whole capability off with **Settings → Tracking → Let the coach control the app**, or the `⚡ Actions` pill in the chat footer. Offline, the same imperatives are parsed locally so the buttons still work without a key.
 
-| AI modal (key management) | Chat coach |
-| --- | --- |
-| ![AI settings](docs/ai.png) | ![Chat coach](docs/chat.png) |
+| AI modal (key or gateway) | Chat coach | Workout running |
+| --- | --- | --- |
+| ![AI settings](docs/ai.png) | ![Chat coach](docs/chat.png) | ![Coach workout](docs/workout.png) |
+
+### 🏋️ Coach Workouts — plans that actually run
+Most "AI training plan" features stop at a list. Keyflux executes it. When the coach proposes a multi-step session it emits a `workout` action, and the app runs the blocks in order:
+
+- A slim **workout HUD** sits above the typing area: current drill, `step 2 / 4`, a progress bar and a countdown.
+- Each block ends on its own: finish the passage, or let the timer expire — the next drill loads automatically.
+- **Skip** jumps ahead, **End** stops the workout without losing the sessions you already logged.
+- Results are shown once, at the end, so the whole workout reads as one training session.
+- Steps are validated before anything starts: real drill IDs, 30–600 seconds each, at most 6 blocks, and a fallback drill when a telemetry-hungry block (bigrams, weak keys) has no data yet.
+
+The model is instructed to prefer one `workout` action over a scatter of single drills, so "give me today's drills", "plan my next 10 minutes" and "build me a 5-minute warm-up" all produce something you can start typing immediately — including with the offline coach, no key required.
 
 ### ▲ Practice Lab — drills built from *your* weak spots
 Every drill is generated on the fly from your own keystroke telemetry. Finish a few tests and the data-driven drills **unlock automatically**; the ones that matter most to you are tagged **recommended**.
@@ -158,7 +180,7 @@ python3 -m http.server 8000
 # then open http://localhost:8000/app.html
 ```
 
-The typing engine, quotes, code snippets, telemetry, heatmap and sounds all work with **zero configuration**.
+The typing engine, quotes, code snippets, telemetry, heatmap and sounds all work with **zero configuration**. The AI coach needs either an OpenRouter key or a [free local gateway](#free-local-models-no-api-key) — and the offline coach covers you until then.
 
 ### Run it as a native macOS app
 
@@ -191,7 +213,7 @@ The wrapper hosts `app.html` in a `WKWebView` and serves the assets from an in-p
 
 | Mode | What it is |
 | --- | --- |
-| **AI Drill** | A live paragraph generated by your OpenRouter model from your own weak spots. |
+| **AI Drill** | A live paragraph generated by your AI provider (OpenRouter or a local gateway) from your own weak spots. |
 | **Quotes** | Curated, realistic sentences with natural punctuation and capitalisation. |
 | **Code** | Programming snippets (JavaScript, Python, SQL, Rust) across multiple lines. |
 | **Custom** | Paste any text you like — a book passage, docs, a tricky code file. |
@@ -211,6 +233,30 @@ Keyflux records a rolling statistical model of your typing in `localStorage`:
 - `miss` — how often each expected character was typed wrong.
 
 Those four tables are queried by the Practice Lab, the roadmap, and the AI payload, so every suggestion traces back to numbers you actually produced.
+
+---
+
+## Free local models (no API key)
+
+Keyflux speaks the OpenAI chat-completions protocol, so any local server that does the same can be its brain. The zero-setup option is [free-model-provider](https://github.com/OLLAMA123/free-model-provider) — a small Python gateway that exposes ~23 free models behind `http://127.0.0.1:8787/v1` and needs no key:
+
+```bash
+git clone https://github.com/OLLAMA123/free-model-provider.git
+cd free-model-provider
+python3 gateway.py --port 8787       # keep this window open
+```
+
+Then in Keyflux: **✦ AI → Local gateway**, URL `http://127.0.0.1:8787/v1`, leave the key empty, hit **Fetch models**, and pick one. Default: `kilo/nvidia/nemotron-3.5-super-vl:free` — it holds a conversation, emits valid action JSON, and will run a full workout from a sentence like *"give me a 5 minute plan"*.
+
+**The macOS app proxies the gateway for you.** Browsers block cross-origin requests to a server that sends no CORS headers (this one doesn't), so a plain `app.html` tab may refuse the call. The native wrapper serves `/local-ai/*` from its own `127.0.0.1` origin and forwards it to `127.0.0.1:8787`, so the page only ever talks same-origin:
+
+```
+page → http://127.0.0.1:<app-port>/local-ai/v1/chat/completions → http://127.0.0.1:8787/v1/chat/completions
+```
+
+That proxy is deliberately narrow: it only forwards `/local-ai/*`, only to loopback, and only for the local gateway. In a browser tab you can instead run a gateway that answers `OPTIONS` and sends `Access-Control-Allow-Origin` — any OpenAI-compatible one will do (Ollama, LM Studio, llama.cpp, LiteLLM…).
+
+Free tiers move fast: if a model starts returning `permission.rejected` or `429`, hit **Fetch models** and pick another. Nothing else in the app changes — drills, roadmap, chat, workouts and the offline coach all work with zero AI configured.
 
 ---
 

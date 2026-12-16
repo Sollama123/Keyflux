@@ -32,38 +32,102 @@ final class LocalServer {
 
     private func accept(_ conn: NWConnection) {
         conn.start(queue: .global())
-        conn.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, _, _ in
-            guard let self = self, let data = data, let text = String(data: data, encoding: .utf8) else {
-                conn.cancel(); return
+        readRequest(conn, buffer: Data())
+    }
+
+    /// Read until the headers and the full Content-Length body have arrived.
+    private func readRequest(_ conn: NWConnection, buffer: Data) {
+        conn.receive(minimumIncompleteLength: 1, maximumLength: 1 << 16) { [weak self] data, _, isComplete, _ in
+            guard let self = self else { conn.cancel(); return }
+            var buf = buffer
+            if let d = data { buf.append(d) }
+            guard let sep = buf.range(of: Data("\r\n\r\n".utf8)) else {
+                if !isComplete && buf.count < (1 << 20) { self.readRequest(conn, buffer: buf) } else { conn.cancel() }
+                return
             }
-            self.respond(conn, path: LocalServer.requestPath(text))
+            let head = String(data: buf[..<sep.lowerBound], encoding: .utf8) ?? ""
+            let need = LocalServer.contentLength(head)
+            let have = buf.count - sep.upperBound
+            if have >= need || isComplete || buf.count > (4 << 20) {
+                let body = Data(buf[sep.upperBound...].prefix(max(0, need)))
+                self.route(conn, head: head, body: body)
+            } else {
+                self.readRequest(conn, buffer: buf)
+            }
         }
     }
 
-    static func requestPath(_ req: String) -> String {
-        guard let line = req.split(separator: "\r\n").first else { return "/" }
+    static func contentLength(_ head: String) -> Int {
+        for line in head.split(separator: "\r\n") {
+            let lower = line.lowercased()
+            if lower.hasPrefix("content-length:") {
+                return Int(line.split(separator: ":")[1].trimmingCharacters(in: .whitespaces)) ?? 0
+            }
+        }
+        return 0
+    }
+
+    static func requestLine(_ head: String) -> (method: String, path: String) {
+        let line = head.split(separator: "\r\n").first.map(String.init) ?? ""
         let parts = line.split(separator: " ")
-        guard parts.count >= 2 else { return "/" }
+        guard parts.count >= 2 else { return ("GET", "/") }
         var p = String(parts[1])
         if let q = p.firstIndex(of: "?") { p = String(p[..<q]) }
-        return p.removingPercentEncoding ?? p
+        return (String(parts[0]), p.removingPercentEncoding ?? p)
+    }
+
+    private func route(_ conn: NWConnection, head: String, body: Data) {
+        let (method, path) = LocalServer.requestLine(head)
+        if path.hasPrefix("/local-ai/") {
+            proxy(conn, method: method, path: path, body: body)
+        } else {
+            respond(conn, path: path)
+        }
+    }
+
+    /// Same-origin proxy for the local AI gateway. Lets Keyflux talk to a gateway
+    /// that sends no CORS headers, because the browser only ever sees 127.0.0.1:<app port>.
+    private func proxy(_ conn: NWConnection, method: String, path: String, body: Data) {
+        let rest = String(path.dropFirst("/local-ai".count))
+        guard let url = URL(string: "http://127.0.0.1:8787" + rest) else {
+            send(conn, status: "502 Bad Gateway", type: "application/json", body: Data("{\"error\":{\"message\":\"bad gateway url\"}}".utf8))
+            return
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = method
+        if !body.isEmpty { req.httpBody = body }
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.timeoutInterval = 180
+        URLSession.shared.dataTask(with: req) { [weak self] data, resp, err in
+            guard let self = self else { conn.cancel(); return }
+            if let err = err {
+                let msg = "{\"error\":{\"message\":\"gateway unreachable: \(err.localizedDescription)\"}}"
+                self.send(conn, status: "502 Bad Gateway", type: "application/json", body: Data(msg.utf8))
+                return
+            }
+            let http = resp as? HTTPURLResponse
+            let code = http?.statusCode ?? 502
+            let type = http?.value(forHTTPHeaderField: "Content-Type") ?? "application/json"
+            let reason = HTTPURLResponse.localizedString(forStatusCode: code).capitalized
+            self.send(conn, status: "\(code) \(reason)", type: type, body: data ?? Data())
+        }.resume()
+    }
+
+    private func send(_ conn: NWConnection, status: String, type: String, body: Data) {
+        let head = "HTTP/1.1 \(status)\r\nContent-Type: \(type)\r\n" +
+                   "Content-Length: \(body.count)\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
+        conn.send(content: head.data(using: .utf8)! + body, completion: .contentProcessed { _ in conn.cancel() })
     }
 
     private func respond(_ conn: NWConnection, path: String) {
         var rel = path == "/" ? "/app.html" : path
         if rel.contains("..") { rel = "/app.html" }          // no path traversal
         let fileURL = root.appendingPathComponent(rel)
-        let head: String, body: Data
         if let d = try? Data(contentsOf: fileURL) {
-            head = "HTTP/1.1 200 OK\r\nContent-Type: \(LocalServer.mime(fileURL.pathExtension))\r\n" +
-                   "Content-Length: \(d.count)\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
-            body = d
+            send(conn, status: "200 OK", type: LocalServer.mime(fileURL.pathExtension), body: d)
         } else {
-            let d = "Not found".data(using: .utf8)!
-            head = "HTTP/1.1 404 Not Found\r\nContent-Length: \(d.count)\r\nConnection: close\r\n\r\n"
-            body = d
+            send(conn, status: "404 Not Found", type: "text/plain", body: Data("Not found".utf8))
         }
-        conn.send(content: head.data(using: .utf8)! + body, completion: .contentProcessed { _ in conn.cancel() })
     }
 
     static func mime(_ ext: String) -> String {
