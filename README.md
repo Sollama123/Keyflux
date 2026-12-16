@@ -96,6 +96,8 @@ Most "AI training plan" features stop at a list. Keyflux executes it. When the c
 
 The model is instructed to prefer one `workout` action over a scatter of single drills, so "give me today's drills", "plan my next 10 minutes" and "build me a 5-minute warm-up" all produce something you can start typing immediately — including with the offline coach, no key required.
 
+![Keyflux — asking the coach for a 10-minute plan, and the workout starting](docs/demo.gif)
+
 ### ▲ Practice Lab — drills built from *your* weak spots
 Every drill is generated on the fly from your own keystroke telemetry. Finish a few tests and the data-driven drills **unlock automatically**; the ones that matter most to you are tagged **recommended**.
 
