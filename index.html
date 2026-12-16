@@ -4,10 +4,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Keyflux — the AI-coached typing trainer that breaks the 100 WPM barrier</title>
-<meta name="description" content="Keyflux is a minimalist, AI-coached typing trainer for intermediate typists (70+ WPM) who want past 100 WPM. Adaptive AI drills and multi-drill workouts, QWERTY heatmap, bigram analytics, a ghost pacer, synthesized key sounds — one self-contained HTML file, plus an optional native macOS app. Works with your own OpenRouter key or a free local model." />
+<meta name="description" content="Keyflux is a minimalist, AI-coached typing trainer for intermediate typists (70+ WPM) who want past 100 WPM. Adaptive AI drills, multi-drill workouts and a daily practice with streaks, QWERTY heatmap, bigram analytics, a ghost pacer, synthesized key sounds — one self-contained HTML file, plus an optional native macOS app. Works with your own OpenRouter key or a free local model." />
 <meta name="theme-color" content="#0d0f12" />
 <meta property="og:title" content="Keyflux — break the 100 WPM barrier" />
-<meta property="og:description" content="A minimalist, AI-coached typing trainer. Adaptive drills from your own weak keys, bigram analytics, ghost pacer, and a coach that runs your workout — with OpenRouter BYOK or a free local model." />
+<meta property="og:description" content="A minimalist, AI-coached typing trainer. Adaptive drills from your own weak keys, bigram analytics, ghost pacer, and a coach that runs your workout and prescribes a daily practice — with OpenRouter BYOK or a free local model." />
 <meta property="og:type" content="website" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -212,6 +212,7 @@ footer a{color:var(--text-dim)}
     <div class="meta">
       <span>▤ One self-contained HTML file</span>
       <span>✦ Coach runs timed workouts</span>
+      <span>🗓️ Daily practice + streak</span>
       <span>◇ OpenRouter or free local model</span>
       <span>◐ Offline-first</span>
       <span>⌨ Native macOS app</span>
@@ -251,6 +252,7 @@ footer a{color:var(--text-dim)}
       <div class="card"><div class="ico">❝</div><h3>Four Modes</h3><p>AI drills, real quotes, code snippets (JS/Python/SQL), or paste your own text. Line breaks become word boundaries.</p></div>
       <div class="card"><div class="ico">◉</div><h3>Live Keystroke Tracking</h3><p>Every keystroke is written to your stats database <em>as you type</em> — nothing is lost if you abandon a test or close the tab mid-run.</p></div>
       <div class="card"><div class="ico">⚡</div><h3>Coach Actions</h3><p>Tell the coach to do it and it does: <em>"give me the drills"</em>, <em>"build my roadmap"</em>, <em>"set my target to 95"</em>. Whitelisted, validated, with a receipt under every reply — and switchable off in Settings.</p></div>
+      <div class="card"><div class="ico">🗓️</div><h3>Daily Practice &amp; Streaks</h3><p>A session prescribed for every day — warm-up, weak-key focus, finisher — with one-click start, auto-advance and a 🔥 day streak. Built offline from your telemetry, or written by the coach.</p></div>
       <div class="card"><div class="ico">⚙</div><h3>Settings &amp; Data Control</h3><p>A full preferences panel: toggle live tracking, log unfinished sessions, pick an auto-clear policy (never / every launch / 7&nbsp;days / 30&nbsp;days), and wipe any slice of your data in one click.</p></div>
       <div class="card"><div class="ico">⤴</div><h3>Built-in Update Checker</h3><p>Keyflux checks the repo for a newer version on launch (or on demand) and tells you when there's something to grab — no store, no auto-installer.</p></div>
     </div>
@@ -335,6 +337,15 @@ footer a{color:var(--text-dim)}
       </div>
       <div class="shot"><img src="docs/workout.png" alt="Keyflux running an AI coach workout" /></div>
     </div>
+
+    <div class="row">
+      <div class="txt">
+        <h3>🗓️ Daily practice &amp; streaks</h3>
+        <p>The coach doesn't just answer — it shows up every day. The <b>Daily Practice</b> card prescribes a session for today (warm-up → weak-key focus → finisher), runs it with one click, auto-advances through the blocks, and keeps a <b>🔥 day streak</b>.</p>
+        <p class="note">The plan is built offline from your own telemetry — the exact keys you miss and the bigrams costing you the most milliseconds — or written by the AI coach with the <em>daily</em> action. Finish the session and the streak stacks; miss a day and it resets. Local-only, and your best streak is kept.</p>
+      </div>
+      <div class="shot"><img src="docs/daily.png" alt="Keyflux Daily Practice card with a streak" /></div>
+    </div>
   </section>
 
   <!-- ================= SHORTCUTS ================= -->
@@ -389,7 +400,7 @@ footer a{color:var(--text-dim)}
     <a href="https://github.com/Sollama123/Keyflux#readme" target="_blank" rel="noopener">README</a>
     <a href="https://github.com/Sollama123/Keyflux/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
   </div>
-  <div class="wrap" style="margin-top:14px;color:var(--text-faint)"><span class="kbd" style="margin-right:10px">v1.4.0</span>Built with no dependencies. Typing engine, analytics, sound, live tracking, coach actions, workouts and the update checker all live in a single HTML file.</div>
+  <div class="wrap" style="margin-top:14px;color:var(--text-faint)"><span class="kbd" style="margin-right:10px">v1.5.0</span>Built with no dependencies. Typing engine, analytics, sound, live tracking, coach actions, workouts, daily practice and the update checker all live in a single HTML file.</div>
 </footer>
 
 </body>

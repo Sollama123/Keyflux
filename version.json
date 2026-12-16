@@ -1,8 +1,8 @@
 {
   "name": "Keyflux",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "date": "2026-12-16",
   "url": "https://github.com/Sollama123/Keyflux",
   "download": "https://sollama123.github.io/Keyflux/app.html",
-  "notes": "The coach now runs whole sessions, not just single drills: multi-drill workouts with per-block timers, auto-advance, skip/end and explicit-key drills. Plus a second AI provider — a free local OpenAI-compatible gateway with no API key, model discovery, and a same-origin proxy in the native macOS app for gateways without CORS."
+  "notes": "Daily Practice: the coach now prescribes a fresh session every day and keeps a streak. The card on the right shows today's plan (warm-up, weak-key focus, finisher) with one-click start, auto-advance through the blocks and a 🔥 day counter — built offline from your telemetry, or written by the AI coach with the new \"daily\" action. Say \"what's my daily?\" or \"set today's practice\"."
 }

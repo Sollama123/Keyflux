@@ -299,6 +299,39 @@ input[type="range"]::-moz-range-thumb{width:15px;height:15px;border:0;border-rad
 .weakrow .ms{font-family:var(--mono);font-size:11px;color:var(--text-faint);min-width:52px;text-align:right}
 .empty{font-size:12px;color:var(--text-faint);font-style:italic}
 
+/* ---- daily practice card ---- */
+.daily-card{
+  background:linear-gradient(160deg,rgba(74,222,128,.08),rgba(124,156,255,.05));
+  border:1px solid #2b3242;border-radius:14px;padding:14px;margin-bottom:14px;position:relative;overflow:hidden;
+}
+.daily-card.done{background:linear-gradient(160deg,rgba(74,222,128,.14),rgba(74,222,128,.04));border-color:rgba(74,222,128,.35)}
+.daily-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.daily-head .t{font-size:12.5px;font-weight:600}
+.daily-head .grow{flex:1}
+.streak-chip{
+  display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;letter-spacing:.02em;
+  padding:3px 8px;border-radius:20px;background:rgba(251,191,36,.13);color:var(--warn);border:1px solid rgba(251,191,36,.3)
+}
+.streak-chip.cold{background:var(--panel-3);color:var(--text-faint);border-color:var(--border)}
+.daily-note{font-size:12.3px;line-height:1.55;color:var(--text-dim);margin:0 0 11px}
+.daily-note b{color:var(--text)}
+.daily-steps{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.daily-step{display:flex;align-items:center;gap:9px;font-size:12.3px}
+.daily-step .num{
+  flex:0 0 auto;width:19px;height:19px;border-radius:6px;display:grid;place-items:center;
+  font-family:var(--mono);font-size:10.5px;font-weight:600;color:#0b0d11;background:linear-gradient(135deg,var(--accent),var(--accent-2))
+}
+.daily-step.cur .num{background:linear-gradient(135deg,var(--good),#22c55e);box-shadow:0 0 0 3px rgba(74,222,128,.18)}
+.daily-step .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.daily-step .tm{font-family:var(--mono);font-size:11px;color:var(--text-faint)}
+.daily-step .tick{color:var(--good);font-size:12px}
+.daily-actions{display:flex;flex-wrap:wrap;gap:7px}
+.daily-actions .btn{white-space:nowrap;justify-content:center}
+.daily-actions .btn.primary{flex:1 1 100%;order:-1}
+.daily-actions .btn:not(.primary){flex:1}
+.daily-progress{height:5px;border-radius:5px;background:#1a1e26;overflow:hidden;margin:0 0 11px}
+.daily-progress i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--good),#22c55e);transition:width .4s var(--ease)}
+
 /* ============================================================
    Overlays / modals
    ============================================================ */
@@ -614,6 +647,7 @@ html.app-mode .layout{padding-top:14px}
     <div class="spacer"></div>
     <button class="btn ghost" id="zenBtn" title="Zen Focus — auto-hides the sidebars while you type">◐ Zen</button>
     <button class="btn ghost" id="soundQuick" title="Sound profile">♪ <span id="soundQuickLabel">Off</span></button>
+    <button class="btn ghost" id="dailyBtn" title="Daily practice — today's prescribed session">◆ Daily</button>
     <button class="btn ghost" id="labBtn" title="Practice Lab — drills built from your weak keys">▲ Practice</button>
     <button class="btn ghost" id="dashBtn" title="Analytics dashboard">▤ Dashboard</button>
     <button class="btn ghost" id="aiBtn" title="AI coach settings">✦ AI</button>
@@ -772,6 +806,21 @@ html.app-mode .layout{padding-top:14px}
           <span class="badge violet" id="coachSource">Offline</span>
         </div>
         <div id="coachText">Run a few tests and your coach will read your timing data here. With an OpenRouter key set, it writes a personal paragraph packed with your exact weak bigrams.</div>
+      </div>
+
+      <div class="daily-card" id="dailyCard">
+        <div class="daily-head">
+          <span class="ico" style="color:var(--good)">◆</span><span class="t">Daily Practice</span><span class="grow"></span>
+          <span class="streak-chip cold" id="dailyStreak">🔥 0</span>
+        </div>
+        <p class="daily-note" id="dailyNote">Loading today's session…</p>
+        <div class="daily-progress" id="dailyProgress" hidden><i style="width:0%"></i></div>
+        <div class="daily-steps" id="dailySteps"></div>
+        <div class="daily-actions">
+          <button class="btn primary sm" id="dailyStartBtn">Start today's practice</button>
+          <button class="btn sm ghost" id="dailyNewBtn" title="Build a fresh plan for today">↻</button>
+          <button class="btn sm ghost" id="dailyAskBtn" title="Ask the AI coach to write today's plan">✦ Ask</button>
+        </div>
       </div>
 
       <div class="group">
@@ -1101,11 +1150,12 @@ const LS = {
   history : 'keyflux.history.v1',
   telem   : 'keyflux.telemetry.v1',
   chat    : 'keyflux.chat.v1',
-  meta    : 'keyflux.meta.v1'
+  meta    : 'keyflux.meta.v1',
+  daily   : 'keyflux.daily.v1'
 };
 
 /* ---- version + update endpoints (static app, checked against the repo) ---- */
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 const REPO_URL    = 'https://github.com/Sollama123/Keyflux';
 const UPDATE_URLS = [
   'https://sollama123.github.io/Keyflux/version.json',
@@ -1151,10 +1201,12 @@ const settings = Object.assign({}, DEFAULT_SETTINGS, load(LS.settings, {}));
 let history   = load(LS.history, []);
 let telemetry = load(LS.telem, { keys: {}, bigrams: {}, transitions: {} });
 let meta      = load(LS.meta, { lastCheck: 0, latestVersion: '' });
+let daily     = load(LS.daily, { streak: 0, best: 0, lastDone: '', today: null, log: {} });
 function persistSettings() { save(LS.settings, settings); }
 function persistTelemetry() { save(LS.telem, telemetry); }
 function persistHistory() { save(LS.history, history); }
 function persistMeta() { save(LS.meta, meta); }
+function persistDaily() { save(LS.daily, daily); }
 
 /* Live tracking writes to telemetry on every keystroke; saving to localStorage on
    every keystroke would be wasteful, so coalesce into one write per ~1.2s burst. */
@@ -1962,6 +2014,7 @@ function renderCoachPanel() {
     focusLabel.classList.add('on'); focusLabelText.textContent = aiLabel;
   }
   renderRecommendations();
+  renderDaily();
 }
 
 /* ================================================================
@@ -2332,6 +2385,8 @@ let palItems = [], palSel = 0;
 function buildCommands() {
   const c = [];
   c.push({ ic: '✦', title: 'AI Adaptive Drill', sub: 'Generate a live passage from your own weak spots', run() { closeAllOverlays(); generateDrill(); } });
+  c.push({ ic: '◆', title: 'Daily practice — start today\'s session', sub: 'Your prescribed session for the day, and your streak', run() { closeAllOverlays(); startDailyPractice(); } });
+  c.push({ ic: '◆', title: 'Daily practice — new plan for today', sub: 'Rebuild today\'s session from your latest telemetry', run() { closeAllOverlays(); newDailyPlan(); } });
   c.push({ ic: '▲', title: 'Open Practice Lab', sub: 'Drills built from your weak keys and bigrams', run() { closeAllOverlays(); openLab(); } });
   c.push({ ic: '⤴', title: 'Improvement roadmap', sub: 'Your prioritised, data-driven plan', run() { closeAllOverlays(); openRoadmap(); } });
   c.push({ ic: '✦', title: 'Analyse my typing (AI)', sub: 'Deep OpenRouter analysis of your telemetry', run() { closeAllOverlays(); analyzeTyping(); } });
@@ -2680,7 +2735,7 @@ const CHAT_SYSTEM =
    from the visible text, validate every field against a whitelist and
    execute it. Offline mode uses a small intent parser for the same verbs.
    ================================================================ */
-const CHAT_ACTION_TYPES = ['drill', 'workout', 'ai_drill', 'mode', 'roadmap', 'analyze', 'lab', 'settings', 'dashboard', 'target', 'setting', 'custom_text', 'restart', 'zen'];
+const CHAT_ACTION_TYPES = ['drill', 'workout', 'daily', 'ai_drill', 'mode', 'roadmap', 'analyze', 'lab', 'settings', 'dashboard', 'target', 'setting', 'custom_text', 'restart', 'zen'];
 const CHAT_MODE_LABEL = { ai: 'AI Drill', quotes: 'Quotes', code: 'Code', custom: 'Custom text' };
 const CHAT_SETTING_SPECS = {
   strict: { type: 'bool' }, flow: { type: 'bool' }, zenAuto: { type: 'bool' },
@@ -2705,9 +2760,11 @@ const CHAT_ACTION_DOC =
   'If they are only asking a question or for advice, emit NO block.\n' +
   'CRITICAL: never write out a multi-part drill plan and then emit only one drill. If your prose lists steps, you MUST emit a single ' +
   '"workout" action containing every step, with a realistic time budget in seconds. Do not also emit separate drill actions for those steps.\n' +
+  'If the user asks for their daily practice / today\'s training (or you are setting their plan for the day), use ONE "daily" action instead of "workout".\n' +
   'Action types:\n' +
   '- {"type":"drill","id":"weakkeys|bigrams|finger|homerow|numbers|common|capitals|punctuation","keys":["j","e","i"]} — load a drill immediately. "keys" is optional; use it when the user names specific letters to drill.\n' +
   '- {"type":"workout","steps":[{"drill":"bigrams","seconds":180},{"drill":"weakkeys","seconds":180}]} — run a sequence of 1–6 drills back-to-back with timers. Use this for any "today\'s drills" / "10-minute plan" request. seconds is 30–600.\n' +
+  '- {"type":"daily","steps":[{"drill":"homerow","seconds":90},{"drill":"weakkeys","keys":["p",";"],"seconds":150},{"drill":"punctuation","seconds":90}],"note":"Today we hammer p and ;","run":true} — prescribe and save TODAY\'S daily practice (up to 6 steps; optional "keys" to target letters; optional "note" one sentence shown on the card; "run":true starts it now, omit to just set the plan). Use this whenever they ask for "today\'s practice", "my daily", "what should I do today" or want you to be their trainer.\n' +
   '- {"type":"ai_drill"} — generate a fresh AI passage from their weak spots (needs a key).\n' +
   '- {"type":"mode","mode":"quotes|code|ai|custom"} — switch mode and start a test.\n' +
   '- {"type":"roadmap"} — open their data-driven improvement roadmap.\n' +
@@ -2729,6 +2786,7 @@ function chatActionPending(a) {
   switch (a && a.type) {
     case 'drill': { const d = drillById(String(a.id || '')); return d ? 'Loading ' + d.name + '…' : 'Loading drill…'; }
     case 'workout': return 'Building your workout…';
+    case 'daily': return 'Writing today\'s practice…';
     case 'ai_drill': return 'Building an AI drill…';
     case 'mode': return 'Switching mode…';
     case 'roadmap': return 'Opening your roadmap…';
@@ -2820,6 +2878,15 @@ async function runChatAction(a) {
       if (!steps.length) return fail('That workout had no valid drills');
       const n = startWorkout(steps);
       return n ? { ok: true, label: 'Started workout · ' + n + ' drills · ' + Math.round(steps.reduce((x, st) => x + st.seconds, 0) / 60) + ' min' } : fail('Could not start that workout');
+    }
+    case 'daily': {
+      const steps = cleanWorkoutSteps(a.steps);
+      if (!steps.length) return fail('That daily plan had no valid drills');
+      const total = steps.reduce((x, st) => x + st.seconds, 0);
+      const n = setDailyPlan(steps, a.note, { run: coerceBool(a.run) === true });
+      if (!n) return fail('Could not set today\'s practice');
+      if (coerceBool(a.run) === true) return { ok: true, label: 'Started today\'s practice · ' + n + ' blocks · ' + Math.round(total / 60) + ' min' };
+      return { ok: true, label: 'Set today\'s practice · ' + n + ' blocks · ' + Math.round(total / 60) + ' min' };
     }
     case 'ai_drill': {
       if (!aiReady()) { closeAllOverlays(); openAiModal(); return fail('AI drill needs a provider — add a key or a local gateway'); }
@@ -2949,6 +3016,7 @@ function renderChatSuggestions() {
   if (wk.length) dyn.push('Drill my weak keys (' + wk.join(' ') + ')');
   const bg = slowBigrams(2);
   if (bg.length) dyn.push('Fix my slow bigrams (' + bg.join(', ') + ')');
+  dyn.push('Set today\'s daily practice');
   const all = dyn.concat(base).slice(0, 6);
   $('#chatSuggest').innerHTML = all.map(q => '<button type="button" class="rec-pill" data-chat-q="' + escapeHtml(q) + '"><span class="ico">✦</span>' + escapeHtml(q) + '</button>').join('');
 }
@@ -2964,6 +3032,23 @@ function offlineCoachReply(q) {
   const best = history.reduce((m, h) => Math.max(m, h.net || 0), 0);
   const recent = history.slice(-5);
   const avg = recent.length ? Math.round(recent.reduce((s, h) => s + (h.net || 0), 0) / recent.length) : 0;
+
+  /* daily practice / streak — works even with no history yet */
+  if (/\bdaily\b|\bstreak\b|\btoday'?s? (practice|session|workout|plan|drills?)\b|\bwhat should i (do|practice)\b/.test(lower)) {
+    const plan = ensureDailyPlan();
+    const doneToday = !!plan.done;
+    const streak = currentStreak();
+    const lines = plan.steps.map((s, i) => {
+      const d = drillById(s.drill);
+      const keys = (s.keys && s.keys.length) ? ' — keys ' + s.keys.map(k => '`' + k + '`').join(' ') : '';
+      return (i + 1) + '. **' + (d ? d.name : s.drill) + '**' + keys + ' · ' + fmtClock(s.seconds) + (doneToday ? ' ✓' : '');
+    });
+    const head = doneToday
+      ? '✅ You already finished today\'s practice — 🔥 ' + streak + '-day streak.' + (daily.best > streak ? ' Best is ' + daily.best + ' days.' : '')
+      : (streak ? '🔥 ' + streak + '-day streak on the line today.' : 'Fresh streak — day one.');
+    return head + '\n\n**Today\'s practice** (' + fmtClock(dailyTotalSeconds(plan)) + '):\n\n' + lines.join('\n') +
+      '\n\nThe **Daily Practice** card on the right has a Start button — or just say *"start today\'s practice"*.';
+  }
 
   if (!last) {
     return 'I need data before I can coach you properly — the telemetry is empty.\n\n' +
@@ -3038,14 +3123,26 @@ function parseOfflineIntent(q) {
   const mt = t.match(/\b(?:target|pacer|pace|goal)\D{0,14}(\d{2,3})\b/) || t.match(/\b(\d{2,3})\s*wpm\b/);
   if (mt) { const w = parseInt(mt[1], 10); if (w >= 40 && w <= 220) add({ type: 'target', wpm: w }); }
 
-  if (wants && /\bdrills?\b/.test(t)) {
+  /* daily practice: "what's my daily?", "start today's practice", "plan my daily" */
+  const dailyMention = /\b(daily|streak)\b/.test(t) ||
+    /\bmy (practice|session|daily|plan|workout)\b/.test(t) ||
+    (/\b(today|today s|tomorrow|tomorrow s)\b/.test(t) && /\b(practice|session|plan|training|workout)\b/.test(t));
+  if (dailyMention) {
+    const plan = ensureDailyPlan();
+    const steps = plan.steps.map(s => ({ drill: s.drill, seconds: s.seconds, keys: s.keys }));
+    const isAskOnly = /^(what|whats|show|tell|how|why|when|which)\b/.test(t.trim()) || /\b(streak|status)\b/.test(t);
+    if (!isAskOnly && /\b(start|run|begin|do|play|go|now|kick)\b/.test(t)) add({ type: 'daily', steps: steps, run: true });
+    else if (wants || /\b(plan|set|make|build|new)\b/.test(t)) add({ type: 'daily', steps: steps, run: false });
+  }
+
+  if (wants && /\bdrills?\b/.test(t) && !acts.some(a => a.type === 'daily')) {
     // A whole-session ask becomes a runnable workout, not a single drill.
     if (/today|workout|routine|minute|whole|full|session|plan/.test(t)) {
       let rec = recommendedDrills().slice(0, 3);
       if (rec.length < 2) rec = [{ id: 'homerow' }, { id: 'common' }, { id: 'punctuation' }];
       add({ type: 'workout', steps: rec.map((r, i) => ({ drill: r.id, seconds: i === 0 ? 180 : 120 })) });
     }
-    if (!acts.some(a => a.type === 'workout')) {
+    if (!acts.some(a => a.type === 'workout' || a.type === 'daily')) {
       let id = null;
       if (/bigram/.test(t)) id = 'bigrams';
       else if (/finger/.test(t)) id = 'finger';
@@ -3347,7 +3444,9 @@ function cleanWorkoutSteps(steps) {
     if (out.length >= WORKOUT_MAX_STEPS) return;
     const want = drillById(String((s && (s.drill || s.id)) || ''));
     if (!want) return;
-    let use = want, built = want.build();
+    const keys = Array.isArray(s && s.keys)
+      ? s.keys.map(k => String(k).toLowerCase()).filter(k => /^[a-z0-9;',./]$/.test(k)).slice(0, 6) : [];
+    let use = want, built = keys.length ? buildKeyDrill(keys) : want.build();
     if (!built || !built.text) {
       // A drill that needs telemetry (bigrams, weak keys) should not vanish from
       // the plan — swap in the closest always-available drill instead.
@@ -3362,14 +3461,14 @@ function cleanWorkoutSteps(steps) {
       if (!use) return;
     }
     const seconds = Math.max(WORKOUT_MIN_SEC, Math.min(WORKOUT_MAX_SEC, Math.round(Number(s.seconds) || 120)));
-    out.push({ id: use.id, name: use.name, seconds, text: built.text, label: built.label });
+    out.push({ id: use.id, name: keys.length ? 'Targeted keys · ' + keys.join(' ') : use.name, seconds: seconds, keys: keys, text: built.text, label: built.label });
   });
   return out;
 }
-function startWorkout(steps) {
+function startWorkout(steps, opts) {
   const clean = cleanWorkoutSteps(steps);
   if (!clean.length) return 0;
-  workout = { steps: clean, index: 0 };
+  workout = { steps: clean, index: 0, daily: !!(opts && opts.daily), label: (opts && opts.label) || '' };
   startWorkoutStep();
   return clean.length;
 }
@@ -3388,13 +3487,14 @@ function startWorkoutStep() {
 }
 function renderWorkoutBar() {
   const bar = $('#workoutBar'); if (!bar) return;
-  if (!workout) { bar.classList.remove('show'); return; }
+  if (!workout) { bar.classList.remove('show'); renderDaily(); return; }
   const step = workout.steps[workout.index];
   bar.classList.add('show');
-  $('#woTitle').textContent = step.name;
+  $('#woTitle').textContent = workout.label || step.name;
   $('#woStep').textContent = (workout.index + 1) + ' / ' + workout.steps.length;
   $('#woTime').textContent = fmtClock(step.seconds);
   $('#woBarFill').style.width = '0%';
+  renderDaily();
 }
 function updateWorkoutTick() {
   if (!workout || !started || finished) return;
@@ -3403,16 +3503,23 @@ function updateWorkoutTick() {
   const left = step.seconds - elapsed;
   const t = $('#woTime'); if (t) t.textContent = fmtClock(left);
   const fill = $('#woBarFill'); if (fill) fill.style.width = Math.min(100, elapsed / step.seconds * 100) + '%';
+  if (workout.daily) {
+    const dp = $('#dailyProgress');
+    if (dp && !dp.hidden) dp.firstElementChild.style.width = Math.round((workout.index + Math.min(1, elapsed / step.seconds)) / workout.steps.length * 100) + '%';
+  }
   if (left <= 0) nextWorkoutStep();
 }
 function nextWorkoutStep() {
   if (!workout) return;
+  const wasDaily = !!workout.daily;
   workout.index++;
   if (workout.index >= workout.steps.length) {
     const n = workout.steps.length;
+    const secs = workout.steps.reduce((s, st) => s + st.seconds, 0);
     workout = null;
     renderWorkoutBar();
-    toast('Workout complete — ' + n + ' drills done', 'good');
+    if (wasDaily) finishDailyPractice(n, secs);
+    else toast('Workout complete — ' + n + ' drills done', 'good');
     return;
   }
   startWorkoutStep();
@@ -3422,6 +3529,158 @@ function endWorkout() {
   workout = null;
   renderWorkoutBar();
   toast('Workout ended', 'good');
+}
+
+/* ================================================================
+   DAILY PRACTICE — a trainer that prescribes a fresh session each day
+   and keeps a streak. The plan is built offline from your telemetry, or
+   written by the AI coach (the "daily" action). Finishing it counts a day.
+   ================================================================ */
+function dayKey(d) {
+  const x = d == null ? new Date() : (d instanceof Date ? d : new Date(d));
+  return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+}
+function yesterdayKey() { return dayKey(Date.now() - 864e5); }
+function dailyTotalSeconds(plan) {
+  return ((plan && plan.steps) || []).reduce((s, st) => s + (Number(st.seconds) || 0), 0);
+}
+function currentStreak() {
+  const today = dayKey(), yest = yesterdayKey();
+  return (daily.lastDone === today || daily.lastDone === yest) ? (daily.streak || 0) : 0;
+}
+/* A fresh, deterministic-enough plan from your telemetry that needs no API key. */
+function buildAutoPlan() {
+  const wk = weakestKeys(3);
+  const misses = topMissed(3).map(m => m.key).filter(k => k && k !== ' ');
+  const focusKeys = Array.from(new Set(wk.concat(misses.filter(k => /^[a-z]$/.test(k))))).slice(0, 4);
+  const bg = slowBigrams(2);
+  const rot = new Date().getDate();
+  const warm = rot % 2 ? 'homerow' : 'common';
+  const finisher = ['punctuation', 'capitals', 'numbers'][rot % 3];
+  const steps = [{ drill: warm, seconds: 90 }];
+  if (focusKeys.length >= 2) steps.push({ drill: 'weakkeys', keys: focusKeys, seconds: 120 });
+  else steps.push({ drill: 'common', seconds: 120 });
+  if (bg.length) steps.push({ drill: 'bigrams', seconds: 120 });
+  else steps.push({ drill: 'capitals', seconds: 90 });
+  steps.push({ drill: finisher, seconds: 90 });
+  return { date: dayKey(), steps: steps, note: '', source: 'auto', done: false };
+}
+function ensureDailyPlan() {
+  if (!daily.log) daily.log = {};
+  const today = dayKey();
+  if (!daily.today || daily.today.date !== today) {
+    daily.today = buildAutoPlan();
+    persistDaily();
+  }
+  return daily.today;
+}
+function newDailyPlan(silent) {
+  daily.today = buildAutoPlan();
+  persistDaily();
+  renderDaily();
+  if (!silent) toast('New practice plan for today', 'good');
+}
+/* The coach can prescribe the day's plan (source "coach"), optionally starting it. */
+function setDailyPlan(steps, note, opts) {
+  const clean = cleanWorkoutSteps(steps);
+  if (!clean.length) return 0;
+  const today = dayKey();
+  daily.today = {
+    date: today,
+    steps: clean.map(s => ({ drill: s.id, seconds: s.seconds, keys: (s.keys && s.keys.length) ? s.keys : undefined })),
+    note: note ? String(note).replace(/\s+/g, ' ').trim().slice(0, 240) : '',
+    source: 'coach',
+    done: !!(daily.today && daily.today.date === today && daily.today.done)
+  };
+  persistDaily();
+  renderDaily();
+  if (opts && opts.run) return startDailyPractice();
+  return clean.length;
+}
+function dailyNoteHtml() {
+  const plan = daily.today || {};
+  const wk = weakestKeys(2), bg = slowBigrams(1);
+  const lead = plan.done ? 'Done for today — nice.' : (currentStreak() ? 'Day ' + (currentStreak() + 1) + '.' : '');
+  if (plan.note) return (lead ? '<b>' + lead + '</b> ' : '') + escapeHtml(plan.note);
+  const bits = [];
+  if (wk.length) bits.push('Targeting your weak keys <b>' + wk.join(' ') + '</b>' + (bg.length ? ' and the <b>' + bg[0] + '</b> transition' : '') + '.');
+  else bits.push('A fundamentals set to build the habit — run a few tests and this starts aiming at your weak spots.');
+  return (lead ? '<b>' + lead + '</b> ' : '') + bits.join(' ');
+}
+function renderDaily() {
+  const card = $('#dailyCard'); if (!card) return;
+  const plan = ensureDailyPlan();
+  const done = !!plan.done;
+  const streak = currentStreak();
+  card.classList.toggle('done', done);
+
+  const chip = $('#dailyStreak');
+  chip.textContent = streak ? '🔥 ' + streak + ' day' + (streak === 1 ? '' : 's') : '🔥 0';
+  chip.className = 'streak-chip' + (streak ? '' : ' cold');
+  chip.title = streak
+    ? streak + '-day streak' + (daily.best > streak ? ' · best ' + daily.best : '') + (done ? ' · done today' : ' · finish today to keep it')
+    : 'No streak yet — finish today\'s practice to start one';
+
+  $('#dailyNote').innerHTML = dailyNoteHtml();
+
+  const liveDaily = !!(workout && workout.daily);
+  const curId = liveDaily ? workout.index : -1;
+  $('#dailySteps').innerHTML = plan.steps.map((s, i) => {
+    const d = drillById(s.drill);
+    const keys = (s.keys && s.keys.length) ? s.keys.join(' ') : '';
+    const name = keys ? 'Keys · ' + keys : (d ? d.name : s.drill);
+    const tick = (done || (liveDaily && i < workout.index)) ? '<span class="tick">✓</span>' : '';
+    return '<div class="daily-step' + (i === curId ? ' cur' : '') + '">' +
+      '<span class="num">' + (i + 1) + '</span>' +
+      '<span class="nm">' + escapeHtml((d ? d.icon + ' ' : '') + name) + '</span>' + tick +
+      '<span class="tm">' + fmtClock(s.seconds) + '</span></div>';
+  }).join('');
+
+  const pr = $('#dailyProgress');
+  if (liveDaily) { pr.hidden = false; pr.firstElementChild.style.width = Math.round(workout.index / workout.steps.length * 100) + '%'; }
+  else if (done) { pr.hidden = false; pr.firstElementChild.style.width = '100%'; }
+  else { pr.hidden = true; pr.firstElementChild.style.width = '0%'; }
+
+  const secs = dailyTotalSeconds(plan);
+  const startBtn = $('#dailyStartBtn');
+  startBtn.textContent = done ? 'Replay · ' + fmtClock(secs) : 'Start practice · ' + fmtClock(secs);
+  startBtn.disabled = liveDaily;
+}
+function startDailyPractice() {
+  const plan = ensureDailyPlan();
+  const n = startWorkout(plan.steps, { daily: true, label: 'Daily practice' });
+  if (!n) { toast('Could not build today\'s practice', 'bad'); return 0; }
+  plan.startedAt = Date.now();
+  persistDaily();
+  renderDaily();
+  toast('Daily practice · ' + n + ' blocks · ' + fmtClock(dailyTotalSeconds(plan)), 'good');
+  return n;
+}
+function finishDailyPractice(n, secs) {
+  const today = dayKey(), yest = yesterdayKey();
+  if (daily.lastDone !== today) {
+    daily.streak = (daily.lastDone === yest) ? (daily.streak || 0) + 1 : 1;
+    daily.best = Math.max(daily.best || 0, daily.streak);
+    daily.lastDone = today;
+  }
+  daily.log[today] = { drills: n, seconds: secs, at: Date.now() };
+  if (daily.today) daily.today.done = true;
+  persistDaily();
+  renderDaily();
+  toast('Daily practice complete 🔥 ' + currentStreak() + '-day streak', 'good');
+}
+/* Ask the coach (AI or offline) to write today's plan into the daily card. */
+function askCoachForDaily() {
+  openChat();
+  const wk = weakestKeys(3), bg = slowBigrams(2);
+  let ask = 'You\'re my trainer. Set today\'s daily practice';
+  if (wk.length || bg.length) {
+    ask += ' to fix my weak spots';
+    if (wk.length) ask += ' (keys ' + wk.join(' ') + ')';
+    if (bg.length) ask += ' (slow bigrams ' + bg.join(', ') + ')';
+  }
+  ask += '. Use the daily action so it becomes my plan for today.';
+  setTimeout(() => sendChat(ask), 320);
 }
 
 /* ================================================================
@@ -3651,6 +3910,10 @@ function wireUI() {
   $('#aiSettingsBtn').addEventListener('click', openAiModal);
   $('#openChatBtn').addEventListener('click', () => openChat());
   wireChat();
+  if ($('#dailyStartBtn')) $('#dailyStartBtn').addEventListener('click', startDailyPractice);
+  if ($('#dailyNewBtn')) $('#dailyNewBtn').addEventListener('click', () => newDailyPlan());
+  if ($('#dailyAskBtn')) $('#dailyAskBtn').addEventListener('click', askCoachForDaily);
+  if ($('#dailyBtn')) $('#dailyBtn').addEventListener('click', startDailyPractice);
   $('#aiBtn').addEventListener('click', openAiModal);
   $('#settingsBtn').addEventListener('click', openSettings);
   if ($('#openSettingsBtn')) $('#openSettingsBtn').addEventListener('click', openSettings);

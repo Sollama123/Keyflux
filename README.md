@@ -60,7 +60,7 @@ Two providers, one coach. Pick a side in the **AI** modal:
   The generated paragraph becomes your next test; the feedback and label appear in the coach panel.
 - **Analyse my typing**: a second, deeper action sends your *full* telemetry (WPM, accuracy, consistency, slowest bigrams, missed characters, worst transitions, weak keys, recent trend) and returns a structured plan — a blunt summary, **strengths**, **weaknesses**, a 3–5 step **roadmap**, and a **weekly plan**. It renders right inside the Improvement Roadmap modal.
 - **Chat coach** — a full conversational panel (`✦ Ask the coach`, the palette, or the sidebar). Ask *"why am I stuck at 80 WPM?"*, *"what should I drill today?"*, *"how do I fix my accuracy?"* or *"plan my week"*. The coach is fed a live snapshot of your telemetry as its system context, so it answers with **your** keys, bigrams and numbers — and it keeps the conversation thread. **Without a key it still works**: a data-driven offline coach answers the same questions heuristically from your sessions.
-- **Coach actions** — the coach doesn't just talk. Say *"give me today's drills"* and a **timed workout** starts; *"build my roadmap"* and the roadmap opens; *"drill my weak keys j e i"* and a passage built from those letters loads; *"set my target to 95"* and the ghost pacer moves. See below.
+- **Coach actions** — the coach doesn't just talk. Say *"give me today's drills"* and a **timed workout** starts; *"set today's practice"* and it writes your **Daily Practice**; *"drill my weak keys j e i"* and a passage built from those letters loads; *"set my target to 95"* and the ghost pacer moves. See below.
 - **Works fully offline.** A rich built-in bank of **30+ realistic quotes and programming snippets** (JavaScript, Python, SQL, Rust) plus the offline roadmap and offline chat coach mean anyone cloning this repo can train immediately — no key required.
 
 ### ⚡ Coach Actions — the AI can actually drive the app
@@ -69,6 +69,7 @@ Ask for something and it happens. The model replies in normal prose and ends wit
 | Say this | What runs |
 | --- | --- |
 | *"give me today's drills"* / *"plan my next 10 minutes"* | Starts a **workout**: 1–6 drills back-to-back with a timer per block |
+| *"what's my daily?"* / *"set today's practice"* | Writes and starts **today's Daily Practice**, and moves your streak |
 | *"drill my weak keys (j e i)"* | Builds a passage from those exact letters and starts it |
 | *"start the bigram drill"* | Starts the matching Practice Lab drill (weak keys, bigrams, finger, home row, numbers, capitals, punctuation) |
 | *"build my roadmap"* | Opens the data-driven Improvement Roadmap |
@@ -79,7 +80,7 @@ Ask for something and it happens. The model replies in normal prose and ends wit
 | *"open the lab"* / *"open settings"* / *"dashboard"* | Opens that view |
 | *"restart"* / *"zen on"* | Restarts the test / toggles Zen Focus |
 
-Guardrails: every action is checked against a whitelist with typed values, capped at three per reply, and the coach **cannot** clear your data, export files, spend money or touch your API key. Workout steps are validated (real drill IDs, 30–600 s each, max 6) and drills that need telemetry you don't have yet are swapped for the closest always-available drill instead of silently skipped. Turn the whole capability off with **Settings → Tracking → Let the coach control the app**, or the `⚡ Actions` pill in the chat footer. Offline, the same imperatives are parsed locally so the buttons still work without a key.
+Guardrails: every action is checked against a whitelist with typed values, capped at three per reply, and the coach **cannot** clear your data, export files, spend money or touch your API key. Workout and daily steps are validated (real drill IDs, 30–600 s each, max 6) and drills that need telemetry you don't have yet are swapped for the closest always-available drill instead of silently skipped. Turn the whole capability off with **Settings → Tracking → Let the coach control the app**, or the `⚡ Actions` pill in the chat footer. Offline, the same imperatives are parsed locally so the buttons still work without a key.
 
 | AI modal (key or gateway) | Chat coach | Workout running |
 | --- | --- | --- |
@@ -97,6 +98,17 @@ Most "AI training plan" features stop at a list. Keyflux executes it. When the c
 The model is instructed to prefer one `workout` action over a scatter of single drills, so "give me today's drills", "plan my next 10 minutes" and "build me a 5-minute warm-up" all produce something you can start typing immediately — including with the offline coach, no key required.
 
 ![Keyflux — asking the coach for a 10-minute plan, and the workout starting](docs/demo.gif)
+
+### 🗓️ Daily Practice — a trainer that shows up every day
+Most typing apps hand you a random passage. Keyflux's coach acts like a trainer with a plan: it prescribes a **session for today**, runs it, and keeps a **streak**.
+
+- The **Daily Practice** card lives in the coach sidebar: today's blocks, their times and a **🔥 day streak**.
+- **One click to start.** The plan runs like a workout — warm-up → weak-key focus → finisher — auto-advancing through the blocks so it's a single continuous session (~7 minutes by default).
+- **Built offline from your telemetry.** No key needed: it targets the exact keys you miss and the bigrams that cost you the most milliseconds, then rotates the finisher day to day. With no data yet it falls back to a fundamentals set so you can still build the habit.
+- **The AI coach can write it.** Ask in chat (*"set today's daily practice"*, or hit **✦ Ask** on the card) and the coach emits a `daily` action with a real plan; with an API key or a local gateway that plan is tailored to your numbers and can carry a one-line note.
+- **Streaks that mean something.** Finish the session and the streak increments — consecutive days stack, a missed day resets it, and your best-ever streak is kept. Local-only, like everything else.
+
+![Daily Practice](docs/daily.png)
 
 ### ▲ Practice Lab — drills built from *your* weak spots
 Every drill is generated on the fly from your own keystroke telemetry. Finish a few tests and the data-driven drills **unlock automatically**; the ones that matter most to you are tagged **recommended**.
@@ -290,6 +302,7 @@ Keyflux keeps everything on your machine:
 | `keyflux.history.v1` | Per-session results (last 200) |
 | `keyflux.telemetry.v1` | Cumulative per-key, bigram, transition and miss statistics |
 | `keyflux.chat.v1` | Your chat-coach conversation (last 80 messages) |
+| `keyflux.daily.v1` | Daily Practice: today's plan, streak, best and per-day log |
 | `keyflux.meta.v1` | Update-check bookkeeping (last check, latest seen version) |
 
 Use **Export JSON** (results screen or Settings) to download a snapshot (API key excluded), and the **Settings → Data & storage** panel to clear history, telemetry, chat or everything.
