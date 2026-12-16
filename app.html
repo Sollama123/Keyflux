@@ -549,6 +549,14 @@ html.app-mode .layout{padding-top:14px}
 .chat-bubble code{font-family:var(--mono);font-size:11.5px;background:var(--bg-2);border:1px solid var(--border-soft);border-radius:5px;padding:1px 5px}
 .chat-bubble b,.chat-bubble strong{color:var(--text);font-weight:650}
 .chat-bubble.typing{color:var(--text-faint);font-style:italic}
+.chat-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.chat-act{
+  display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;
+  color:var(--text-dim);background:var(--bg-2);border:1px solid var(--border-soft);
+  border-radius:999px;padding:3px 9px;animation:chatIn .2s var(--ease)
+}
+.chat-act.ok{color:var(--good);border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.08)}
+.chat-act.fail{color:var(--bad);border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.08)}
 .chat-empty{color:var(--text-faint);font-size:12.5px;line-height:1.7;text-align:center;padding:22px 16px;font-style:italic}
 .chat-suggest{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 12px}
 .chat-form{display:flex;gap:10px;align-items:flex-end}
@@ -935,6 +943,7 @@ html.app-mode .layout{padding-top:14px}
     <div class="chat-foot">
       <span><span class="kbd">Enter</span> send · <span class="kbd">Shift</span>+<span class="kbd">Enter</span> newline</span>
       <span class="grow"></span>
+      <button class="btn sm ghost" id="chatControlBtn" type="button" title="Let the coach start drills and change training settings for you">⚡ Actions on</button>
       <button class="btn sm ghost" id="chatClear" type="button">Clear chat</button>
     </div>
   </div>
@@ -961,6 +970,10 @@ html.app-mode .layout{padding-top:14px}
         <label class="row">
           <span class="k"><b>Log unfinished sessions</b><span>Add a test to your history even if you never finish it</span></span>
           <span class="switch"><input type="checkbox" id="logPartialToggle"><span class="track"></span><span class="knob"></span></span>
+        </label>
+        <label class="row">
+          <span class="k"><b>Let the coach control the app</b><span>Start drills, build the roadmap and change training settings straight from chat</span></span>
+          <span class="switch"><input type="checkbox" id="aiControlToggle"><span class="track"></span><span class="knob"></span></span>
         </label>
         <p class="hint">With live tracking on, your heatmap, bigrams and weak-key stats update in real time and are never lost mid-test.</p>
       </section>
@@ -1033,7 +1046,7 @@ const LS = {
 };
 
 /* ---- version + update endpoints (static app, checked against the repo) ---- */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const REPO_URL    = 'https://github.com/Sollama123/Keyflux';
 const UPDATE_URLS = [
   'https://sollama123.github.io/Keyflux/version.json',
@@ -1065,6 +1078,8 @@ const DEFAULT_SETTINGS = {
   logPartial: false,        // also record unfinished sessions in your history
   retention: 'never',       // 'never' | 'launch' | '7d' | '30d'
   confirmClear: true,       // ask before wiping data
+  /* --- coach --- */
+  aiControl: true,          // the chat coach may run drills / open views / change training settings
   /* --- updates --- */
   autoUpdateCheck: true     // quietly look for a newer version on launch
 };
@@ -2141,6 +2156,7 @@ function renderSettingsModal() {
   $('#updCurrent').textContent = 'v' + APP_VERSION;
   $('#liveTrackToggle').checked = settings.liveTrack;
   $('#logPartialToggle').checked = settings.logPartial;
+  $('#aiControlToggle').checked = settings.aiControl;
   $('#confirmClearToggle').checked = settings.confirmClear;
   $('#autoUpdateToggle').checked = settings.autoUpdateCheck;
   $('#retentionSelect').value = settings.retention;
@@ -2194,6 +2210,7 @@ async function checkForUpdates(manual) {
 function wireSettings() {
   $('#liveTrackToggle').addEventListener('change', e => { settings.liveTrack = e.target.checked; persistSettings(); toast('Live tracking ' + (e.target.checked ? 'on' : 'off'), e.target.checked ? 'good' : null); });
   $('#logPartialToggle').addEventListener('change', e => { settings.logPartial = e.target.checked; persistSettings(); });
+  $('#aiControlToggle').addEventListener('change', e => { settings.aiControl = e.target.checked; persistSettings(); updateChatControl(); toast('Coach actions ' + (e.target.checked ? 'on' : 'off'), e.target.checked ? 'good' : null); });
   $('#confirmClearToggle').addEventListener('change', e => { settings.confirmClear = e.target.checked; persistSettings(); });
   $('#autoUpdateToggle').addEventListener('change', e => { settings.autoUpdateCheck = e.target.checked; persistSettings(); });
   $('#retentionSelect').addEventListener('change', e => { settings.retention = e.target.value; persistSettings(); toast('Data policy: ' + e.target.selectedOptions[0].textContent, 'good'); });
@@ -2442,6 +2459,9 @@ function chatContextText() {
   return [
     'sessions_logged: ' + history.length,
     'target_wpm: ' + settings.pacerWpm,
+    'app_mode: ' + settings.mode,
+    'engine: ' + (settings.flow ? 'flow' : (settings.strict ? 'strict' : 'relaxed')),
+    'live_tracking: ' + (settings.liveTrack ? 'on' : 'off'),
     'best_net_wpm: ' + Math.round(best),
     'recent_avg_net_wpm: ' + avg,
     'last_session: ' + (last.net != null ? last.net + ' WPM @ ' + Math.round(last.acc) + '% acc, consistency ' + (last.consistency != null ? last.consistency : 'n/a') : 'none'),
@@ -2451,7 +2471,8 @@ function chatContextText() {
     'most_missed_chars: ' + (misses.join(', ') || 'none yet'),
     'weak_keys: ' + (weak.join(', ') || 'none yet'),
     'weakest_finger: ' + (finger ? finger.f + ' (' + Math.round(finger.rate * 100) + '% err, ' + Math.round(finger.avg) + 'ms)' : 'n/a'),
-    'weakest_keys_ranked: ' + (weakestKeys(6).join(' ') || 'none yet')
+    'weakest_keys_ranked: ' + (weakestKeys(6).join(' ') || 'none yet'),
+    'drills_available_now: ' + (DRILLS.filter(d => { try { return !!d.available(); } catch (e) { return false; } }).map(d => d.id).join(', ') || 'none')
   ].join('\n');
 }
 const CHAT_SYSTEM =
@@ -2460,8 +2481,200 @@ const CHAT_SYSTEM =
   'Rules: answer in at most ~130 words. Reference their ACTUAL numbers, keys and bigrams — never invent data; if a metric is missing, say so and ask them to log a test. ' +
   'Be concrete and actionable: name drills, give exact reps, tell them what to fix first. ' +
   'Use short paragraphs or tight bullet lists. Light markdown only (**bold**, - bullets, `code`). Never mention being an AI model.';
+
+/* ================================================================
+   COACH ACTIONS — the coach can actually drive the app, not just talk.
+   The model ends its reply with one ```actions JSON block; we strip it
+   from the visible text, validate every field against a whitelist and
+   execute it. Offline mode uses a small intent parser for the same verbs.
+   ================================================================ */
+const CHAT_ACTION_TYPES = ['drill', 'ai_drill', 'mode', 'roadmap', 'analyze', 'lab', 'settings', 'dashboard', 'target', 'setting', 'custom_text', 'restart', 'zen'];
+const CHAT_MODE_LABEL = { ai: 'AI Drill', quotes: 'Quotes', code: 'Code', custom: 'Custom text' };
+const CHAT_SETTING_SPECS = {
+  strict: { type: 'bool' }, flow: { type: 'bool' }, zenAuto: { type: 'bool' },
+  pacerOn: { type: 'bool' }, errChime: { type: 'bool' }, paceChime: { type: 'bool' },
+  liveTrack: { type: 'bool' }, logPartial: { type: 'bool' }, confirmClear: { type: 'bool' },
+  autoUpdateCheck: { type: 'bool' },
+  sound: { type: 'enum', values: ['off', 'thocky', 'crisp', 'bubble'] },
+  retention: { type: 'enum', values: ['never', 'launch', '7d', '30d'] }
+};
+const CHAT_SETTING_LABEL = {
+  strict: 'Strict mode', flow: 'Flow mode', zenAuto: 'Zen auto-hide', pacerOn: 'Ghost pacer',
+  errChime: 'Error chime', paceChime: 'Pace chime', liveTrack: 'Live tracking',
+  logPartial: 'Partial sessions', confirmClear: 'Confirm before clearing',
+  autoUpdateCheck: 'Auto update check', sound: 'Sound', retention: 'Data retention'
+};
+const CHAT_ACTION_DOC =
+  '\n\n--- ACTIONS YOU CAN PERFORM ---\n' +
+  'You can control the app. When (and only when) the user asks you to DO something — "give me drills", "start the bigram drill", ' +
+  '"make my roadmap", "set my target to 90", "turn on strict mode" — end your reply with ONE fenced block exactly like:\n' +
+  '```actions\n[{"type":"drill","id":"bigrams"}]\n```\n' +
+  'Rules: at most 2 actions; a valid JSON array; never mention the block in your prose; the prose must stand on its own. ' +
+  'If they are only asking a question or for advice, emit NO block.\n' +
+  'Action types:\n' +
+  '- {"type":"drill","id":"weakkeys|bigrams|finger|homerow|numbers|common|capitals|punctuation"} — load a drill immediately.\n' +
+  '- {"type":"ai_drill"} — generate a fresh AI passage from their weak spots (needs a key).\n' +
+  '- {"type":"mode","mode":"quotes|code|ai|custom"} — switch mode and start a test.\n' +
+  '- {"type":"roadmap"} — open their data-driven improvement roadmap.\n' +
+  '- {"type":"analyze"} — deep AI analysis rendered into the roadmap.\n' +
+  '- {"type":"lab"} — open the Practice Lab.\n' +
+  '- {"type":"settings"} — open Settings.\n' +
+  '- {"type":"dashboard"} — open the analytics dashboard.\n' +
+  '- {"type":"target","wpm":90} — set the ghost-pacer target (40–220).\n' +
+  '- {"type":"setting","key":"strict|flow|zenAuto|pacerOn|errChime|paceChime|liveTrack|logPartial|confirmClear|autoUpdateCheck|sound|retention","value":true|false|"off"|"never"} — change a training preference.\n' +
+  '- {"type":"custom_text","text":"..."} — load a passage the user dictated as their custom text.\n' +
+  '- {"type":"restart"} — restart the current test.\n' +
+  '- {"type":"zen","on":true} — toggle Zen Focus.\n' +
+  'Never claim you did something without emitting the matching action. You cannot clear data, change the API key or export files.';
 function chatSystemMessage() {
-  return CHAT_SYSTEM + '\n\n--- YOUR CURRENT TYPING SNAPSHOT ---\n' + chatContextText();
+  return CHAT_SYSTEM + (settings.aiControl ? CHAT_ACTION_DOC : '') + '\n\n--- YOUR CURRENT TYPING SNAPSHOT ---\n' + chatContextText();
+}
+
+function chatActionPending(a) {
+  switch (a && a.type) {
+    case 'drill': { const d = drillById(String(a.id || '')); return d ? 'Loading ' + d.name + '…' : 'Loading drill…'; }
+    case 'ai_drill': return 'Building an AI drill…';
+    case 'mode': return 'Switching mode…';
+    case 'roadmap': return 'Opening your roadmap…';
+    case 'analyze': return 'Running deep analysis…';
+    case 'lab': return 'Opening the Practice Lab…';
+    case 'settings': return 'Opening Settings…';
+    case 'dashboard': return 'Opening your dashboard…';
+    case 'target': return 'Setting your target…';
+    case 'setting': return 'Applying preference…';
+    case 'custom_text': return 'Loading your passage…';
+    case 'restart': return 'Restarting the test…';
+    case 'zen': return 'Toggling Zen Focus…';
+    default: return 'Working…';
+  }
+}
+
+function parseActionArray(s) {
+  const raw = String(s == null ? '' : s).trim();
+  try { const v = JSON.parse(raw); if (Array.isArray(v)) return v; if (v && Array.isArray(v.actions)) return v.actions; if (v && v.type) return [v]; } catch (e) {}
+  const first = raw.indexOf('['), last = raw.lastIndexOf(']');
+  if (first >= 0 && last > first) { try { const v = JSON.parse(raw.slice(first, last + 1)); if (Array.isArray(v)) return v; } catch (e) {} }
+  return null;
+}
+function sanitizeChatActions(arr) {
+  return (Array.isArray(arr) ? arr : []).filter(a => a && typeof a === 'object' && CHAT_ACTION_TYPES.indexOf(String(a.type)) >= 0).slice(0, 3);
+}
+/* Pull an ```actions block (or a trailing ACTIONS: [...] line) out of a reply. */
+function parseChatActions(raw) {
+  let text = String(raw == null ? '' : raw);
+  let acts = [];
+  const fences = [
+    /```actions?\s*\n?([\s\S]*?)```/i,
+    /```json\s*\n?(\[[\s\S]*?\])\s*```/i
+  ];
+  for (const re of fences) {
+    const m = text.match(re); if (!m) continue;
+    const arr = sanitizeChatActions(parseActionArray(m[1]));
+    if (arr.length) { acts = arr; text = (text.slice(0, m.index) + text.slice(m.index + m[0].length)).trim(); break; }
+  }
+  if (!acts.length) {
+    const m = text.match(/^\s*ACTIONS?\s*:\s*(\[[\s\S]*\])\s*$/im);
+    if (m) {
+      const arr = sanitizeChatActions(parseActionArray(m[1]));
+      if (arr.length) { acts = arr; text = text.replace(m[0], '').trim(); }
+    }
+  }
+  return { text: text.trim(), acts: acts };
+}
+
+function coerceBool(v) {
+  if (typeof v === 'boolean') return v;
+  if (v === 1 || v === '1' || v === 'true' || v === 'on' || v === 'yes') return true;
+  if (v === 0 || v === '0' || v === 'false' || v === 'off' || v === 'no') return false;
+  return null;
+}
+function applyChatSetting(key, val) {
+  settings[key] = val;
+  if (key === 'strict' && val) settings.flow = false;
+  if (key === 'flow' && val) settings.strict = false;
+  persistSettings();
+  const sync = (sel, v) => { const el = $(sel); if (el) el.checked = v; };
+  if (key === 'strict' || key === 'flow') { sync('#strictToggle', settings.strict); sync('#flowToggle', settings.flow); updateEngineBadge(); }
+  else if (key === 'zenAuto') sync('#zenAutoToggle', val);
+  else if (key === 'pacerOn') { sync('#pacerToggle', val); updatePacer(); }
+  else if (key === 'errChime') sync('#errChime', val);
+  else if (key === 'paceChime') sync('#paceChime', val);
+  else if (key === 'sound') setSound(val);
+  else if (key === 'liveTrack') sync('#liveTrackToggle', val);
+  else if (key === 'logPartial') sync('#logPartialToggle', val);
+  else if (key === 'confirmClear') sync('#confirmClearToggle', val);
+  else if (key === 'autoUpdateCheck') sync('#autoUpdateToggle', val);
+  else if (key === 'retention') { const sel = $('#retentionSelect'); if (sel) sel.value = val; }
+}
+
+async function runChatAction(a) {
+  const fail = label => ({ ok: false, label: label });
+  switch (a.type) {
+    case 'drill': {
+      const d = drillById(String(a.id || ''));
+      if (!d) return fail('Unknown drill “' + String(a.id || '') + '”');
+      if (!d.available()) return fail(d.name + ' needs more typing data first');
+      closeAllOverlays(); startDrillById(d.id);
+      return { ok: true, label: 'Started drill · ' + d.name };
+    }
+    case 'ai_drill': {
+      if (!settings.apiKey) { closeAllOverlays(); openAiModal(); return fail('AI drill needs an OpenRouter key'); }
+      closeAllOverlays(); await generateDrill();
+      return { ok: true, label: 'Built an AI drill from your weak spots' };
+    }
+    case 'mode': {
+      const mode = String(a.mode || '');
+      if (!CHAT_MODE_LABEL[mode]) return fail('Unknown mode “' + mode + '”');
+      if (mode === 'custom' && !settings.customText) { closeAllOverlays(); openPaste(); return { ok: true, label: 'Opened the paste box — add your text' }; }
+      closeAllOverlays(); setMode(mode);
+      return { ok: true, label: 'Switched to ' + CHAT_MODE_LABEL[mode] };
+    }
+    case 'roadmap': closeAllOverlays(); openRoadmap(); return { ok: true, label: 'Opened your improvement roadmap' };
+    case 'analyze': {
+      if (!settings.apiKey) { closeAllOverlays(); openAiModal(); return fail('Deep analysis needs an OpenRouter key'); }
+      closeAllOverlays(); await analyzeTyping();
+      return { ok: true, label: 'Deep analysis added to your roadmap' };
+    }
+    case 'lab': closeAllOverlays(); openLab(); return { ok: true, label: 'Opened the Practice Lab' };
+    case 'settings': closeAllOverlays(); openSettings(); return { ok: true, label: 'Opened Settings' };
+    case 'dashboard': closeAllOverlays(); openDashboard(); return { ok: true, label: 'Opened your analytics dashboard' };
+    case 'target': {
+      const wpm = Math.round(Number(a.wpm));
+      if (!isFinite(wpm) || wpm < 40 || wpm > 220) return fail('Target must be 40–220 WPM');
+      settings.pacerWpm = wpm; persistSettings(); syncPacerLabels(); updatePacer();
+      return { ok: true, label: 'Ghost target set to ' + wpm + ' WPM' };
+    }
+    case 'setting': {
+      const key = String(a.key || ''), spec = CHAT_SETTING_SPECS[key];
+      if (!spec) return fail('Unknown setting “' + key + '”');
+      let val;
+      if (spec.type === 'bool') { val = coerceBool(a.value); if (val == null) return fail('“' + CHAT_SETTING_LABEL[key] + '” needs true or false'); }
+      else { val = String(a.value); if (spec.values.indexOf(val) < 0) return fail('Invalid value for ' + CHAT_SETTING_LABEL[key]); }
+      applyChatSetting(key, val);
+      return { ok: true, label: CHAT_SETTING_LABEL[key] + ' → ' + (spec.type === 'bool' ? (val ? 'on' : 'off') : val) };
+    }
+    case 'custom_text': {
+      const text = normalizeText(String(a.text || '').replace(/\s+/g, ' ').trim()).slice(0, 2000);
+      if (text.length < 20) return fail('That passage is too short');
+      settings.customText = text; persistSettings();
+      closeAllOverlays(); setMode('custom');
+      return { ok: true, label: 'Loaded your passage (' + text.split(/\s+/).length + ' words)' };
+    }
+    case 'restart': closeAllOverlays(); startTest(settings.mode); return { ok: true, label: 'Restarted the test' };
+    case 'zen': { const on = coerceBool(a.on); setZen(on == null ? !document.body.classList.contains('zen') : on); return { ok: true, label: 'Zen Focus ' + (document.body.classList.contains('zen') ? 'on' : 'off') }; }
+    default: return fail('Unknown action');
+  }
+}
+async function executeChatActions(acts, bubbleEl) {
+  const receipts = [];
+  for (let i = 0; i < acts.length; i++) {
+    let r;
+    try { r = await runChatAction(acts[i]); }
+    catch (e) { r = { ok: false, label: 'Action failed — ' + (e && e.message ? e.message : 'unknown error') }; }
+    receipts.push(r);
+    updateChatAct(bubbleEl, i, r);
+  }
+  return receipts;
 }
 
 /* markdown-lite renderer: escape first, then a few safe transforms */
@@ -2488,29 +2701,44 @@ function renderChatText(s) {
   return html;
 }
 
-function chatMsgHtml(role, content) {
+function chatActChipHtml(act, i) {
+  const state = act && act.ok === true ? 'ok' : act && act.ok === false ? 'fail' : '';
+  const ico = state === 'ok' ? '✓' : state === 'fail' ? '⚠' : '⚡';
+  return '<span class="chat-act ' + state + '" data-act="' + i + '">' + ico + ' ' + escapeHtml(act && act.label ? act.label : 'Working…') + '</span>';
+}
+function chatMsgHtml(role, content, acts) {
   const av = role === 'user' ? '☞' : '✦';
   return '<div class="chat-msg ' + (role === 'user' ? 'me' : 'ai') + '">' +
     '<div class="av">' + av + '</div>' +
-    '<div class="chat-bubble">' + renderChatText(content) + '</div></div>';
+    '<div class="chat-bubble">' + renderChatText(content) +
+    (acts && acts.length ? '<div class="chat-acts">' + acts.map(chatActChipHtml).join('') + '</div>' : '') +
+    '</div></div>';
 }
 function renderChat() {
   const log = $('#chatLog'); if (!log) return;
   if (!chatHistory.length) {
-    log.innerHTML = '<div class="chat-empty">No messages yet. Ask a question below, or tap a suggestion — the coach reads your own telemetry, so the more you\'ve typed, the sharper the advice.</div>';
+    log.innerHTML = '<div class="chat-empty">No messages yet. Ask a question below, or tell the coach what to do — <i>“give me today\'s drills”</i>, <i>“build my roadmap”</i>, <i>“set my target to 95”</i> — it can run drills, open views and change your training setup for you.</div>';
   } else {
-    log.innerHTML = chatHistory.map(m => chatMsgHtml(m.role === 'user' ? 'user' : 'ai', m.content)).join('');
+    log.innerHTML = chatHistory.map(m => chatMsgHtml(m.role === 'user' ? 'user' : 'ai', m.content, m.acts)).join('');
   }
   log.scrollTop = log.scrollHeight;
   const has = !!settings.apiKey;
   $('#chatSource').textContent = has ? 'AI' : 'Offline';
   $('#chatSource').className = has ? 'badge' : 'badge violet';
   $('#chatSub').innerHTML = has
-    ? 'Connected to <b>' + escapeHtml(settings.model) + '</b>. Ask anything about your typing — the coach answers from your live telemetry.'
+    ? 'Connected to <b>' + escapeHtml(settings.model) + '</b>. Ask anything — or tell the coach what to do: <i>“give me today\'s drills”</i>, <i>“build my roadmap”</i>, <i>“set my target to 95”</i>.'
     : 'Running <b>offline</b> (data-driven tips from your own sessions). Add an OpenRouter key in <b>Manage API key</b> for a live conversational coach.';
+  updateChatControl();
+}
+function updateChatControl() {
+  const btn = $('#chatControlBtn'); if (!btn) return;
+  btn.textContent = '⚡ Actions ' + (settings.aiControl ? 'on' : 'off');
+  btn.title = settings.aiControl
+    ? 'The coach can start drills, open views and change training settings. Click to disable.'
+    : 'The coach can only talk. Click to let it run drills and change training settings.';
 }
 function renderChatSuggestions() {
-  const base = ['Why am I stuck?', 'What should I drill today?', 'How do I fix my accuracy?', 'What is my biggest weakness?', 'Plan my week', 'How do I hit 100 WPM?'];
+  const base = ['Give me today\'s drills', 'Build my roadmap', 'Set my target to 95 WPM', 'Why am I stuck?', 'How do I fix my accuracy?', 'Start a quotes test'];
   const dyn = [];
   const wk = weakestKeys(3);
   if (wk.length) dyn.push('Drill my weak keys (' + wk.join(' ') + ')');
@@ -2586,15 +2814,65 @@ function offlineCoachReply(q) {
     '\nAsk me specifically: *"why am I stuck?"*, *"what should I drill today?"* or *"how do I fix my accuracy?"*';
 }
 
-function pushChat(role, content) {
-  chatHistory.push({ role: role, content: String(content), ts: Date.now() });
+function updateChatAct(bubbleEl, i, r) {
+  if (!bubbleEl || !bubbleEl.isConnected) return;
+  const chip = bubbleEl.querySelector('.chat-act[data-act="' + i + '"]');
+  if (!chip) return;
+  chip.className = 'chat-act ' + (r.ok ? 'ok' : 'fail');
+  chip.textContent = (r.ok ? '✓ ' : '⚠ ') + (r.label || '');
+}
+
+/* Offline intent parser — same verbs the model can emit, without a key. */
+function parseOfflineIntent(q) {
+  const t = ' ' + String(q || '').toLowerCase().replace(/[^a-z0-9\s.%-]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const acts = [];
+  const add = a => { if (acts.length < 2 && !acts.some(x => x.type === a.type && x.id === a.id)) acts.push(a); };
+  const avail = d => { try { return !!d.available(); } catch (e) { return false; } };
+  const wants = /\b(give|start|run|load|open|do|begin|send|show|make|build|create|set|switch|turn|generate|restart)\b/.test(t);
+
+  const mt = t.match(/\b(?:target|pacer|pace|goal)\D{0,14}(\d{2,3})\b/) || t.match(/\b(\d{2,3})\s*wpm\b/);
+  if (mt) { const w = parseInt(mt[1], 10); if (w >= 40 && w <= 220) add({ type: 'target', wpm: w }); }
+
+  if (wants && /\bdrills?\b/.test(t)) {
+    let id = null;
+    if (/bigram/.test(t)) id = 'bigrams';
+    else if (/finger/.test(t)) id = 'finger';
+    else if (/home\s*row/.test(t)) id = 'homerow';
+    else if (/number|digit/.test(t)) id = 'numbers';
+    else if (/capital|shift/.test(t)) id = 'capitals';
+    else if (/punct/.test(t)) id = 'punctuation';
+    else if (/common|word/.test(t)) id = 'common';
+    else if (/weak/.test(t)) id = 'weakkeys';
+    let d = id ? drillById(id) : null;
+    if (!d || !avail(d)) { const rec = recommendedDrills()[0]; d = rec ? drillById(rec.id) : drillById('homerow'); }
+    if (d) add({ type: 'drill', id: d.id });
+  }
+  if (wants && /\broadmap\b|\bplan\b/.test(t)) add({ type: 'roadmap' });
+  if (wants && /\bpractice lab\b|\blab\b/.test(t)) add({ type: 'lab' });
+  if (wants && /\bdashboard\b|\banalytics\b/.test(t)) add({ type: 'dashboard' });
+  if (wants && /\bsettings\b|\bpreferences\b/.test(t)) add({ type: 'settings' });
+  if (wants && /\banaly[sz]e\b|\bdeep analysis\b/.test(t)) add({ type: 'analyze' });
+  if (wants && /\bai drill\b/.test(t)) add({ type: 'ai_drill' });
+  if (/\bzen\b/.test(t)) add({ type: 'zen', on: !/\b(off|exit|leave|stop)\b/.test(t) });
+  if (wants && /\brestart\b|\bstart over\b/.test(t)) add({ type: 'restart' });
+  if (wants && /\bquotes?\b/.test(t) && /\b(test|mode)\b/.test(t)) add({ type: 'mode', mode: 'quotes' });
+  else if (wants && /\bcode\b/.test(t) && /\b(test|mode)\b/.test(t)) add({ type: 'mode', mode: 'code' });
+  if (/\bstrict\b/.test(t) && /\b(on|off|enable|disable|turn)\b/.test(t)) add({ type: 'setting', key: 'strict', value: !/\b(off|disable)\b/.test(t) });
+  if (/\bflow\b/.test(t) && /\b(on|off|enable|disable|turn)\b/.test(t)) add({ type: 'setting', key: 'flow', value: !/\b(off|disable)\b/.test(t) });
+  return acts;
+}
+
+function pushChat(role, content, acts) {
+  const m = { role: role, content: String(content), ts: Date.now() };
+  if (acts && acts.length) m.acts = acts.map(a => ({ ok: !!a.ok, label: String(a.label || '') }));
+  chatHistory.push(m);
   if (chatHistory.length > 80) chatHistory = chatHistory.slice(-80);
   persistChat();
 }
-function appendChatBubble(role, content) {
+function appendChatBubble(role, content, acts) {
   const log = $('#chatLog');
   const empty = log.querySelector('.chat-empty'); if (empty) empty.remove();
-  log.insertAdjacentHTML('beforeend', chatMsgHtml(role === 'user' ? 'user' : 'ai', content));
+  log.insertAdjacentHTML('beforeend', chatMsgHtml(role === 'user' ? 'user' : 'ai', content, acts));
   log.scrollTop = log.scrollHeight;
   return log.lastElementChild;
 }
@@ -2615,25 +2893,38 @@ async function sendChat(text) {
   thinking.querySelector('.chat-bubble').textContent = 'thinking…';
   const sendBtn = $('#chatSend'); sendBtn.disabled = true;
 
-  let reply;
+  let reply, acts = [];
   try {
     if (settings.apiKey) {
       const msgs = [{ role: 'system', content: chatSystemMessage() }]
         .concat(chatHistory.slice(-12).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content })));
       reply = await callOpenRouter(msgs, { temperature: 0.7 });
+      const parsed = parseChatActions(reply);
+      if (parsed.text) reply = parsed.text;
+      acts = parsed.acts;
     } else {
       // tiny delayed feel so the UI reads naturally
       await new Promise(r => setTimeout(r, 260));
       reply = offlineCoachReply(text);
+      acts = parseOfflineIntent(text);
     }
   } catch (err) {
     reply = 'I couldn\'t reach the model — ' + err.message + '.\n\nFalling back to offline coaching:\n\n' + offlineCoachReply(text);
+    acts = parseOfflineIntent(text);
   }
   thinking.remove();
-  appendChatBubble('ai', reply);
-  pushChat('assistant', reply);
+
+  let receipts = [];
+  if (acts.length && !settings.aiControl) {
+    receipts = [{ ok: false, label: 'Coach actions are off — enable them in Settings' }];
+    acts = [];
+  }
+  const pending = acts.map(a => ({ ok: null, label: chatActionPending(a) }));
+  const el = appendChatBubble('ai', reply, pending.length ? pending : receipts);
+  if (acts.length) receipts = await executeChatActions(acts, el);
+  pushChat('assistant', reply, receipts.length ? receipts : null);
   chatBusy = false; sendBtn.disabled = false;
-  $('#chatInput').focus();
+  if (!acts.length) $('#chatInput').focus();
 }
 function autoGrowChat() {
   const ta = $('#chatInput'); if (!ta) return;
@@ -2662,6 +2953,14 @@ function wireChat() {
     if (e.key === 'Escape') { e.preventDefault(); closeOverlay('chatModal'); }
   });
   $('#chatClear').addEventListener('click', clearChat);
+  const ctrl = $('#chatControlBtn');
+  if (ctrl) ctrl.addEventListener('click', () => {
+    settings.aiControl = !settings.aiControl;
+    persistSettings();
+    updateChatControl();
+    const tg = $('#aiControlToggle'); if (tg) tg.checked = settings.aiControl;
+    toast('Coach actions ' + (settings.aiControl ? 'on' : 'off'), settings.aiControl ? 'good' : null);
+  });
   document.addEventListener('click', e => {
     const q = e.target.closest('[data-chat-q]');
     if (q) { sendChat(q.getAttribute('data-chat-q')); }

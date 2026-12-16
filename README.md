@@ -2,7 +2,7 @@
 
 **A minimalist, AI-coached typing trainer engineered to take intermediate typists (70+ WPM) past the 100 WPM barrier.**
 
-Keyflux is a single, self-contained HTML file. No build step, no npm, no bundler, no server — open it and type. It pairs a fast, strict, real-world typing engine with deep telemetry (keystroke heatmap, bigram latency, finger-transition analysis), a ghost pacer you race in real time, a zero-dependency Web Audio key-sound synthesizer, a **Practice Lab** that generates drills from the exact keys you fumble, a data-driven **Improvement Roadmap**, and a live **OpenRouter AI coach** that reads your telemetry, writes a plan to fix it, and **chats with you** about your typing.
+Keyflux is a single, self-contained HTML file. No build step, no npm, no bundler, no server — open it and type. It pairs a fast, strict, real-world typing engine with deep telemetry (keystroke heatmap, bigram latency, finger-transition analysis), a ghost pacer you race in real time, a zero-dependency Web Audio key-sound synthesizer, a **Practice Lab** that generates drills from the exact keys you fumble, a data-driven **Improvement Roadmap**, and a live **OpenRouter AI coach** that reads your telemetry, writes a plan to fix it, **chats with you** about your typing — and can **actually drive the app** for you.
 
 > **Live:** [landing & features](https://sollama123.github.io/Keyflux/) · [launch the app](https://sollama123.github.io/Keyflux/app.html) · [source](https://github.com/Sollama123/Keyflux)
 
@@ -51,7 +51,24 @@ Most typing sites are built for beginners — they get you to 60 WPM and stop be
   The generated paragraph becomes your next test; the feedback and label appear in the coach panel.
 - **Analyse my typing**: a second, deeper action sends your *full* telemetry (WPM, accuracy, consistency, slowest bigrams, missed characters, worst transitions, weak keys, recent trend) and returns a structured plan — a blunt summary, **strengths**, **weaknesses**, a 3–5 step **roadmap**, and a **weekly plan**. It renders right inside the Improvement Roadmap modal.
 - **Chat coach** — a full conversational panel (`✦ Ask the coach`, the palette, or the sidebar). Ask *"why am I stuck at 80 WPM?"*, *"what should I drill today?"*, *"how do I fix my accuracy?"* or *"plan my week"*. The coach is fed a live snapshot of your telemetry as its system context, so it answers with **your** keys, bigrams and numbers — and it keeps the conversation thread. **Without a key it still works**: a data-driven offline coach answers the same questions heuristically from your sessions.
+- **Coach actions** — the coach doesn't just talk. Say *"give me today's drills"* and a drill starts; *"build my roadmap"* and the roadmap opens; *"set my target to 95"* and the ghost pacer moves. See below.
 - **Works fully offline.** A rich built-in bank of **30+ realistic quotes and programming snippets** (JavaScript, Python, SQL, Rust) plus the offline roadmap and offline chat coach mean anyone cloning this repo can train immediately — no key required.
+
+### ⚡ Coach Actions — the AI can actually drive the app
+Ask for something and it happens. The model replies in normal prose and ends with a hidden `actions` block that Keyflux strips, validates and executes — then shows a receipt chip under the message (`✓ Started drill · Home-row fundamentals`).
+
+| Say this | What runs |
+| --- | --- |
+| *"give me today's drills"* / *"drill my weak keys"* | Starts the matching Practice Lab drill (weak keys, bigrams, finger, home row, numbers, capitals, punctuation) |
+| *"build my roadmap"* | Opens the data-driven Improvement Roadmap |
+| *"analyse my typing"* | Runs the deep AI analysis and renders the plan |
+| *"start a quotes test"* / *"code test"* | Switches mode and starts the test |
+| *"set my target to 95"* | Moves the ghost pacer (40–220 WPM) |
+| *"turn on strict mode"* / *"sound off"* | Changes a training preference |
+| *"open the lab"* / *"open settings"* / *"dashboard"* | Opens that view |
+| *"restart"* / *"zen on"* | Restarts the test / toggles Zen Focus |
+
+Guardrails: every action is checked against a whitelist with typed values, capped at two per reply, and the coach **cannot** clear your data, export files or touch your API key. Turn the whole capability off with **Settings → Tracking → Let the coach control the app**, or the `⚡ Actions` pill in the chat footer. Offline, the same imperatives are parsed locally so the buttons still work without a key.
 
 | AI modal (key management) | Chat coach |
 | --- | --- |
@@ -101,7 +118,7 @@ A prioritised, data-driven plan that re-writes itself after every session. It re
 ![Session report](docs/results.png)
 
 ### ⚙️ Settings, data control & updates
-- **Tracking** — toggle **live keystroke tracking** and **log unfinished sessions** (count a test in your history even if you never finish it).
+- **Tracking** — toggle **live keystroke tracking**, **log unfinished sessions** (count a test in your history even if you never finish it), and **let the coach control the app** (allow chat actions like starting drills or changing the pacer).
 - **Data & storage** — choose an **auto-clear policy** (`Never`, `On every launch`, prune history older than `7 days` / `30 days`), toggle the **confirm-before-clearing** guard, watch live counters (sessions, keys, chars, chat), and clear any slice individually: **history**, **telemetry**, **chat**, or **everything**.
 - **Updates** — an **auto update check** on launch (or a manual **Check for updates**) compares your build against the repo's [`version.json`](version.json) and reports `up to date` / `update available`. No store, no auto-installer, no server.
 

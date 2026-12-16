@@ -1,8 +1,8 @@
 {
   "name": "Keyflux",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "date": "2026-12-15",
   "url": "https://github.com/Sollama123/Keyflux",
   "download": "https://sollama123.github.io/Keyflux/app.html",
-  "notes": "AI chat coach, live keystroke tracking, a Settings & data panel (retention policy, one-click clears) and a built-in update checker."
+  "notes": "The AI coach can now drive the app: start drills, build the roadmap, switch modes, set the pacer and change training settings from chat — with validated actions, receipt chips and an on/off switch."
 }

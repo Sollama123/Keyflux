@@ -249,6 +249,7 @@ footer a{color:var(--text-dim)}
       <div class="card"><div class="ico">⌘</div><h3>Command Palette</h3><p>Hit <span class="kbd">⌘K</span> to launch any drill, mode, sound or setting from the keyboard.</p></div>
       <div class="card"><div class="ico">❝</div><h3>Four Modes</h3><p>AI drills, real quotes, code snippets (JS/Python/SQL), or paste your own text. Line breaks become word boundaries.</p></div>
       <div class="card"><div class="ico">◉</div><h3>Live Keystroke Tracking</h3><p>Every keystroke is written to your stats database <em>as you type</em> — nothing is lost if you abandon a test or close the tab mid-run.</p></div>
+      <div class="card"><div class="ico">⚡</div><h3>Coach Actions</h3><p>Tell the coach to do it and it does: <em>"give me the drills"</em>, <em>"build my roadmap"</em>, <em>"set my target to 95"</em>. Whitelisted, validated, with a receipt under every reply — and switchable off in Settings.</p></div>
       <div class="card"><div class="ico">⚙</div><h3>Settings &amp; Data Control</h3><p>A full preferences panel: toggle live tracking, log unfinished sessions, pick an auto-clear policy (never / every launch / 7&nbsp;days / 30&nbsp;days), and wipe any slice of your data in one click.</p></div>
       <div class="card"><div class="ico">⤴</div><h3>Built-in Update Checker</h3><p>Keyflux checks the repo for a newer version on launch (or on demand) and tells you when there's something to grab — no store, no auto-installer.</p></div>
     </div>
@@ -313,6 +314,15 @@ footer a{color:var(--text-dim)}
       </div>
       <div class="shot"><img src="docs/palette.png" alt="Keyflux command palette" /></div>
     </div>
+
+    <div class="row">
+      <div class="txt">
+        <h3>⚡ The coach can actually do it</h3>
+        <p>Say <em>"give me today's drills"</em> and a drill starts. <em>"Build my roadmap"</em> and it opens. <em>"Set my target to 95"</em> and the ghost pacer moves. The model returns a hidden action block; Keyflux strips it, checks it against a whitelist and runs it — then shows a receipt under the reply.</p>
+        <p class="note">It can't clear your data, export files or touch your API key. Flip <b>Let the coach control the app</b> off in Settings and it goes back to just talking. Offline, the same phrases are parsed locally.</p>
+      </div>
+      <div class="shot"><img src="docs/chat.png" alt="Keyflux chat coach running an action" /></div>
+    </div>
   </section>
 
   <!-- ================= SHORTCUTS ================= -->
@@ -367,7 +377,7 @@ footer a{color:var(--text-dim)}
     <a href="https://github.com/Sollama123/Keyflux#readme" target="_blank" rel="noopener">README</a>
     <a href="https://github.com/Sollama123/Keyflux/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
   </div>
-  <div class="wrap" style="margin-top:14px;color:var(--text-faint)"><span class="kbd" style="margin-right:10px">v1.2.0</span>Built with no dependencies. Typing engine, analytics, sound, live tracking and update checker all live in a single HTML file.</div>
+  <div class="wrap" style="margin-top:14px;color:var(--text-faint)"><span class="kbd" style="margin-right:10px">v1.3.0</span>Built with no dependencies. Typing engine, analytics, sound, live tracking, coach actions and the update checker all live in a single HTML file.</div>
 </footer>
 
 </body>
