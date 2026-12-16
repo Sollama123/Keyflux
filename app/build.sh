@@ -20,7 +20,13 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Keyflux"
 cp "$HERE/Info.plist" "$APP/Contents/Info.plist"
 cp "$ROOT/app.html" "$APP/Contents/Resources/app.html"
-[ -f "$ROOT/version.json" ] && cp "$ROOT/version.json" "$APP/Contents/Resources/version.json"
+if [ -f "$ROOT/version.json" ]; then
+  cp "$ROOT/version.json" "$APP/Contents/Resources/version.json"
+  # Keep the bundle version in step with the app's own version.json.
+  VER="$(/usr/bin/python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$ROOT/version.json")"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VER" "$APP/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VER" "$APP/Contents/Info.plist"
+fi
 
 if [ -f "$HERE/AppIcon.png" ]; then
   echo "==> generating AppIcon.icns"
